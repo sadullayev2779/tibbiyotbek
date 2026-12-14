@@ -5,9 +5,6 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { toYouTubeEmbedUrl } from '@/lib/video';
 
-// O'zingizning admin emailingizni shu yerga yozing
-const ADMIN_EMAIL = 'assalomualaykum121@gmail.com'; // <-- O'z emailingizga o'zgartiring
-
 interface Drug {
   id: number;
   name: string;
@@ -28,12 +25,12 @@ export default function DrugsDatabasePage() {
     setLoading(true);
     setError(null);
 
-    const { data, error } = await supabase
+    const { data, error: fetchError } = await supabase
       .from('drugs')
       .select('id, name, pharmacological_group, mechanism_of_action, video_url')
       .order('created_at', { ascending: false });
 
-    if (error) {
+    if (fetchError) {
       setError('Ma’lumotlarni yuklab bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.');
     } else {
       setDrugs((data ?? []) as Drug[]);
@@ -42,22 +39,45 @@ export default function DrugsDatabasePage() {
   }, []);
 
   useEffect(() => {
-    fetchDrugs();
-  }, [fetchDrugs]);
+    let active = true;
 
-  // Faqat haqiqiy admin email bilan kirilgandagina "Admin panel" ko'rsatiladi
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      const session = data.session;
-      if (session?.user?.email === ADMIN_EMAIL) {
-        setIsAdmin(true);
+    (async () => {
+      const [{ data, error: fetchError }, { data: authData }] = await Promise.all([
+        supabase
+          .from('drugs')
+          .select('id, name, pharmacological_group, mechanism_of_action, video_url')
+          .order('created_at', { ascending: false }),
+        supabase.auth.getUser(),
+      ]);
+
+      if (!active) return;
+
+      if (fetchError) {
+        setError('Ma’lumotlarni yuklab bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.');
       } else {
-        setIsAdmin(false);
+        setError(null);
+        setDrugs((data ?? []) as Drug[]);
       }
-    });
+      setLoading(false);
+
+      if (authData.user) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', authData.user.id)
+          .single();
+
+        if (active) {
+          setIsAdmin(Boolean(profile && ['admin', 'teacher'].includes(profile.role)));
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Escape bosilganda oynani yopish
   useEffect(() => {
     if (!selectedDrug) return;
     const onKeyDown = (e: KeyboardEvent) => {

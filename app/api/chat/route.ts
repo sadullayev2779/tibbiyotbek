@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { createServerSupabase } from '@/lib/supabase/server';
 import { gatherSources, type SourceDoc } from '@/lib/sources';
 
 export const maxDuration = 60;
@@ -81,6 +82,22 @@ function isRateLimited(ip: string): boolean {
 
 // ---- Turlar ----
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
+type ChatImage = { mimeType: string; data: string };
+
+function parseImage(body: unknown): ChatImage | null {
+  if (!body || typeof body !== 'object' || !('image' in body)) return null;
+  const img = (body as { image?: unknown }).image;
+  if (!img || typeof img !== 'object') return null;
+  const { mimeType, data } = img as { mimeType?: unknown; data?: unknown };
+  if (
+    typeof mimeType !== 'string' ||
+    !['image/jpeg', 'image/png', 'image/webp'].includes(mimeType) ||
+    typeof data !== 'string' ||
+    data.length === 0 ||
+    data.length > 4_000_000
+  ) return null;
+  return { mimeType, data };
+}
 
 type DrugRow = {
   name: string;
@@ -180,7 +197,7 @@ async function buildDatabaseContext(question: string): Promise<string> {
 
       return scored
         .map(
-          ({ d }, i) =>
+          ({ d }) =>
             `- Nomi: ${d.name}\nGuruhi: ${d.pharmacological_group ?? '—'}\nTa’sir mexanizmi: ${(d.mechanism_of_action ?? '—').slice(0, 3000)}`
         )
         .join('\n\n');
@@ -279,6 +296,21 @@ export async function POST(req: Request) {
   const started = Date.now();
 
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  try {
+    const sbRate = await createServerSupabase();
+    const { data: allowed } = await sbRate.rpc("check_rate_limit", {
+      p_key: `chat:${ip}`,
+      p_limit: RATE_LIMIT,
+      p_window_sec: Math.round(RATE_WINDOW_MS / 1000),
+    });
+    if (allowed === false) {
+      return NextResponse.json(
+        { error: "Juda ko‘p so‘rov yuborildi. Bir necha daqiqadan keyin qayta urinib ko‘ring." },
+        { status: 429 }
+      );
+    }
+  } catch { /* fallback in-memory */ }
+
   if (isRateLimited(ip)) {
     return NextResponse.json(
       { error: 'Juda ko‘p so‘rov yuborildi. Bir necha daqiqadan keyin qayta urinib ko‘ring.' },
@@ -299,7 +331,27 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'So‘rov formati noto‘g‘ri.' }, { status: 400 });
   }
 
+  try {
+    const sb = await createServerSupabase();
+    const { data: authData } = await sb.auth.getUser();
+    if (authData?.user) {
+      const cutoff = new Date(Date.now() - 45 * 60 * 1000).toISOString();
+      const { data: activeTest } = await sb
+        .from('test_sessions')
+        .select('id')
+        .eq('user_id', authData.user.id)
+        .eq('status', 'active')
+        .gte('started_at', cutoff)
+        .limit(1)
+        .maybeSingle();
+      if (activeTest) {
+        return NextResponse.json({ error: 'Faol test vaqtida AI yordamchi vaqtincha bloklangan.' }, { status: 403 });
+      }
+    }
+  } catch { /* mehmon foydalanuvchi */ }
+
   const messages = parseMessages(body);
+  const image = parseImage(body);
   if (!messages) {
     return NextResponse.json({ error: 'So‘rov formati noto‘g‘ri.' }, { status: 400 });
   }
@@ -321,7 +373,11 @@ export async function POST(req: Request) {
     const text = isLast
       ? `BAZA MA’LUMOTI:\n${dbContext}\n\nILMIY MANBALAR:\n${formatSourcesContext(docs)}\n\nSAVOL:\n${m.content}`
       : m.content;
-    return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text }] };
+    const parts: unknown[] = [{ text }];
+    if (isLast && image) {
+      parts.push({ inlineData: { mimeType: image.mimeType, data: image.data } });
+    }
+    return { role: m.role === 'assistant' ? 'model' : 'user', parts };
   });
 
   const { res: result, useSearch } = await generateWithFallback(

@@ -28,13 +28,13 @@ function errorText(error: { code?: string; message: string }): string {
 export default function AdminDrugsPage() {
   const [session, setSession] = useState<Session | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
+  const [roleAllowed, setRoleAllowed] = useState<boolean | null>(null);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState('');
 
-  // Forma
   const [editingId, setEditingId] = useState<number | null>(null);
   const [name, setName] = useState('');
   const [pharmacologicalGroup, setPharmacologicalGroup] = useState('');
@@ -44,7 +44,6 @@ export default function AdminDrugsPage() {
   const [message, setMessage] = useState<Message | null>(null);
   const [tab, setTab] = useState<'form' | 'list'>('form');
 
-  // Ro‘yxat
   const [drugs, setDrugs] = useState<Drug[]>([]);
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
@@ -61,6 +60,7 @@ export default function AdminDrugsPage() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
+      if (!newSession) setRoleAllowed(null);
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -78,8 +78,39 @@ export default function AdminDrugsPage() {
   }, []);
 
   useEffect(() => {
-    if (session) loadDrugs();
-  }, [session, loadDrugs]);
+    if (!session) return;
+    let active = true;
+
+    (async () => {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', session.user.id)
+        .single();
+
+      if (!active) return;
+      const allowed = Boolean(profile && ['admin', 'teacher'].includes(profile.role));
+      setRoleAllowed(allowed);
+      if (!allowed) return;
+
+      const { data, error } = await supabase
+        .from('drugs')
+        .select('id, name, pharmacological_group, mechanism_of_action, video_url')
+        .order('created_at', { ascending: false });
+
+      if (!active) return;
+      if (error) setListError('Ro‘yxatni yuklab bo‘lmadi.');
+      else {
+        setListError(null);
+        setDrugs((data ?? []) as Drug[]);
+      }
+      setListLoading(false);
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [session]);
 
   const filteredDrugs = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -129,6 +160,7 @@ export default function AdminDrugsPage() {
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setMessage(null);
+    setRoleAllowed(null);
     resetForm();
   };
 
@@ -159,7 +191,6 @@ export default function AdminDrugsPage() {
     setSaving(true);
 
     if (editingId !== null) {
-      // select() qaytarmasa, RLS o‘zgartirishga ruxsat bermagan bo‘ladi
       const { data, error } = await supabase
         .from('drugs')
         .update(payload)
@@ -218,7 +249,7 @@ export default function AdminDrugsPage() {
     loadDrugs();
   };
 
-  if (checkingSession) {
+  if (checkingSession || (session && roleAllowed === null)) {
     return (
       <div className="min-h-screen bg-[#0b1120] text-gray-400 flex items-center justify-center">
         Yuklanmoqda...
@@ -280,6 +311,33 @@ export default function AdminDrugsPage() {
     );
   }
 
+  if (!roleAllowed) {
+    return (
+      <div className="min-h-screen bg-[#0b1120] text-white flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-[#111827] p-8 rounded-2xl border border-red-500/30 text-center">
+          <h1 className="text-xl font-bold text-red-300 mb-2">Ruxsat cheklangan</h1>
+          <p className="text-gray-400 text-sm mb-6">
+            Bu sahifaga faqat admin yoki o‘qituvchi hisobi bilan kirish mumkin.
+          </p>
+          <div className="flex gap-3 justify-center">
+            <Link
+              href="/farma/dori"
+              className="px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold rounded-xl transition"
+            >
+              Dorilar sahifasi
+            </Link>
+            <button
+              onClick={handleLogout}
+              className="px-4 py-2.5 bg-gray-800 hover:bg-gray-700 text-white text-sm rounded-xl transition cursor-pointer"
+            >
+              Chiqish
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const isEditing = editingId !== null;
 
   return (
@@ -313,7 +371,6 @@ export default function AdminDrugsPage() {
           </div>
         )}
 
-        {/* Tablar */}
         <div
           role="tablist"
           className="flex gap-2 mb-6 p-1 bg-[#111827] border border-gray-800 rounded-xl"
@@ -340,7 +397,6 @@ export default function AdminDrugsPage() {
           </button>
         </div>
 
-        {/* Forma: qo‘shish yoki tahrirlash */}
         {tab === 'form' && (
         <div>
           <form
@@ -441,7 +497,6 @@ export default function AdminDrugsPage() {
         </div>
         )}
 
-        {/* Mavjud dorilar */}
         {tab === 'list' && (
         <div>
           <h2 className="text-xl font-bold text-cyan-400 mb-4">
