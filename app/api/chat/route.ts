@@ -296,20 +296,18 @@ export async function POST(req: Request) {
   const started = Date.now();
 
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  try {
-    const sbRate = await createServerSupabase();
-    const { data: allowed } = await sbRate.rpc("check_rate_limit", {
-      p_key: `chat:${ip}`,
-      p_limit: RATE_LIMIT,
-      p_window_sec: Math.round(RATE_WINDOW_MS / 1000),
-    });
-    if (allowed === false) {
-      return NextResponse.json(
-        { error: "Juda ko‘p so‘rov yuborildi. Bir necha daqiqadan keyin qayta urinib ko‘ring." },
-        { status: 429 }
-      );
-    }
-  } catch { /* fallback in-memory */ }
+  const sbRate = await createServerSupabase();
+  const { data: allowed, error: rateErr } = await sbRate.rpc("check_chat_rate_limit");
+  if (rateErr) {
+    console.error("check_chat_rate_limit:", rateErr.message);
+    return NextResponse.json({ error: "AI xizmati vaqtincha ishlamayapti." }, { status: 503 });
+  }
+  if (allowed !== true) {
+    return NextResponse.json(
+      { error: "So‘rovlar limiti tugadi. Keyinroq urinib ko‘ring." },
+      { status: 429 }
+    );
+  }
 
   if (isRateLimited(ip)) {
     return NextResponse.json(
