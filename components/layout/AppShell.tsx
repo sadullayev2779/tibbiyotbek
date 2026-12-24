@@ -28,6 +28,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [theme, setTheme] = useState<Theme>('dark');
   const [isStaff, setIsStaff] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [userName, setUserName] = useState<string | null>(null);
 
   useEffect(() => {
@@ -188,16 +189,49 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <div className="max-w-5xl mx-auto p-5 md:p-10">{children}</div>
       </main>
 
+      {/* Mobil "Yana" menyusi */}
+      {moreOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-40 bg-black/40"
+          onClick={() => setMoreOpen(false)}
+        >
+          <div
+            className="absolute bottom-16 inset-x-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 shadow-xl grid grid-cols-2 gap-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {items.slice(4).map((item) => {
+              const active = pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMoreOpen(false)}
+                  className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium ${
+                    active
+                      ? 'bg-cyan-600/15 text-cyan-400'
+                      : 'bg-[var(--bg-elevated)] text-[var(--text-main)]'
+                  }`}
+                >
+                  <span>{item.icon}</span>
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Mobil pastki navigatsiya */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--bg-card)]/95 backdrop-blur border-t border-[var(--border-subtle)] flex justify-around py-2 px-1">
-        {items.map((item) => {
+        {items.slice(0, 4).map((item) => {
           const active =
             item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[11px] font-medium ${
+              onClick={() => setMoreOpen(false)}
+              className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-medium ${
                 active ? 'text-cyan-400' : 'text-[var(--text-muted)]'
               }`}
             >
@@ -206,6 +240,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
           );
         })}
+        {items.length > 4 && (
+          <button
+            type="button"
+            onClick={() => setMoreOpen((v) => !v)}
+            className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-medium cursor-pointer ${
+              moreOpen ? 'text-cyan-400' : 'text-[var(--text-muted)]'
+            }`}
+          >
+            <span className="text-base">☰</span>
+            <span>Yana</span>
+          </button>
+        )}
       </nav>
       <FloatingChat />
     </div>
