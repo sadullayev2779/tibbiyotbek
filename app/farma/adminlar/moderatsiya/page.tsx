@@ -34,13 +34,23 @@ export default function ModerationPage() {
     '[\n  {\n    "level": 1,\n    "question_text": "Namuna savol matni?",\n    "options_json": ["A", "B", "C", "D"],\n    "correct_index": 0,\n    "explanation": "Qisqa izoh"\n  }\n]'
   );
   const [notice, setNotice] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   const loadData = async () => {
-    const [{ data: ugc }, { data: flg }, { data: tps }] = await Promise.all([
+    const [
+      { data: ugc, error: ugcErr },
+      { data: flg, error: flgErr },
+      { data: tps, error: tpsErr },
+    ] = await Promise.all([
       supabase.from('ugc_questions').select('*').eq('status', 'pending').order('created_at', { ascending: false }),
       supabase.from('questions').select('id, level, question_text, needs_review').eq('needs_review', true),
       supabase.from('topics').select('id, title').order('order_index', { ascending: true }),
     ]);
+
+    if (ugcErr || flgErr || tpsErr) {
+      setActionNotice(`❌ Ma’lumotlarni yuklashda xatolik: ${ugcErr?.message || flgErr?.message || tpsErr?.message}`);
+    }
+
     setUgcList((ugc as UgcRow[]) ?? []);
     setFlagged((flg as FlaggedRow[]) ?? []);
     const tList = (tps as TopicRow[]) ?? [];
@@ -73,41 +83,73 @@ export default function ModerationPage() {
   }, []);
 
   const approveUgc = async (id: string) => {
-    await supabase.rpc('approve_ugc_question', { p_ugc_id: id });
+    setActionNotice(null);
+    const { error } = await supabase.rpc('approve_ugc_question', { p_ugc_id: id });
+    if (error) {
+      setActionNotice(`❌ Tasdiqlashda xatolik: ${error.message}`);
+      return;
+    }
+    setActionNotice('✅ Savol tasdiqlandi va bazaga qo‘shildi.');
     await loadData();
   };
 
   const rejectUgc = async (id: string) => {
-    await supabase.from('ugc_questions').update({ status: 'rejected' }).eq('id', id);
+    setActionNotice(null);
+    const { error } = await supabase.from('ugc_questions').update({ status: 'rejected' }).eq('id', id);
+    if (error) {
+      setActionNotice(`❌ Rad etishda xatolik: ${error.message}`);
+      return;
+    }
+    setActionNotice('✅ Savol rad etildi.');
     await loadData();
   };
 
   const resolveFlagged = async (id: string) => {
-    await supabase.from('questions').update({ needs_review: false }).eq('id', id);
+    setActionNotice(null);
+    const { error } = await supabase.from('questions').update({ needs_review: false }).eq('id', id);
+    if (error) {
+      setActionNotice(`❌ Belgini olib tashlashda xatolik: ${error.message}`);
+      return;
+    }
+    setActionNotice('✅ Savol tekshirilgan deb belgilandi.');
     await loadData();
   };
 
   const importBulk = async () => {
     setNotice(null);
+    if (!selectedTopic) {
+      setNotice('❌ Avval mavzuni tanlang.');
+      return;
+    }
     try {
       const parsed = JSON.parse(bulkJson);
       if (!Array.isArray(parsed) || parsed.length === 0) {
         setNotice('❌ JSON massiv bo‘lishi kerak.');
         return;
       }
-      const rows = parsed.map((q) => ({
-        topic_id: selectedTopic,
-        level: Number(q.level) || 1,
-        question_text: String(q.question_text),
-        options_json: q.options_json,
-        correct_index: Number(q.correct_index) || 0,
-        explanation: String(q.explanation || ''),
-      }));
+      const rows = parsed.map((q) => {
+        if (!Array.isArray(q.options_json) || q.options_json.length < 2) {
+          throw new Error('Har bir savolda kamida 2 ta variant bo‘lishi kerak.');
+        }
+        const correctIdx = Number(q.correct_index) || 0;
+        if (correctIdx < 0 || correctIdx >= q.options_json.length) {
+          throw new Error('correct_index variantlar sonidan tashqarida.');
+        }
+        return {
+          topic_id: selectedTopic,
+          level: Number(q.level) || 1,
+          question_text: String(q.question_text),
+          options_json: q.options_json,
+          correct_index: correctIdx,
+          explanation: String(q.explanation || ''),
+        };
+      });
       const { error } = await supabase.from('questions').insert(rows);
       if (error) setNotice(`❌ Xatolik: ${error.message}`);
       else setNotice(`✅ ${rows.length} ta savol bazaga yuklandi!`);
-    } catch {
-      setNotice('❌ JSON formatida sintaksis xatosi bor.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'JSON formatida sintaksis xatosi bor.';
+      setNotice(`❌ ${msg}`);
     }
   };
 
@@ -139,6 +181,12 @@ export default function ModerationPage() {
           Talabalar taklif qilgan savollar, bahsli savollar va JSON orqali ommaviy import.
         </p>
       </div>
+
+      {actionNotice && (
+        <div className="mb-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3 text-xs">
+          {actionNotice}
+        </div>
+      )}
 
       <div className="space-y-8">
         {/* Bulk Import */}
