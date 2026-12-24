@@ -44,3 +44,19 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
+
+/* Light va Sepia rejimlarida kontrastni yaxshilash */
+[data-theme="light"] .text-cyan-400 {
+  color: #0369a1;
+}
+[data-theme="light"] .text-amber-300,
+[data-theme="light"] .text-amber-400 {
+  color: #b45309;
+}
+[data-theme="sepia"] .text-cyan-400 {
+  color: #0f766e;
+}
+[data-theme="sepia"] .text-amber-300,
+[data-theme="sepia"] .text-amber-400 {
+  color: #9a3412;
+}
