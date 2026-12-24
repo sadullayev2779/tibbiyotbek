@@ -29,7 +29,22 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isAdminRoute = ADMIN_PATHS.some((p) => request.nextUrl.pathname.startsWith(p));
+  const pathname = request.nextUrl.pathname;
+  const isPublicRoute =
+    pathname === '/login' ||
+    pathname === '/reset-password' ||
+    pathname.startsWith('/auth/callback') ||
+    pathname.startsWith('/api/') ||
+    pathname === '/manifest.webmanifest' ||
+    pathname === '/pdf.worker.min.mjs';
+
+  if (!isPublicRoute && !user) {
+    const loginUrl = new URL('/login', request.url);
+    loginUrl.searchParams.set('next', pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  const isAdminRoute = ADMIN_PATHS.some((p) => pathname.startsWith(p));
 
   if (isAdminRoute && user) {
     const { data: profile } = await supabase
