@@ -28,6 +28,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [theme, setTheme] = useState<Theme>('dark');
   const [isStaff, setIsStaff] = useState(false);
+  const [userName, setUserName] = useState<string | null>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem('tb_theme') as Theme | null;
@@ -40,11 +41,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       if (!active || !data.user) return;
       const { data: profile } = await supabase
         .from('profiles')
-        .select('role')
+        .select("role, full_name")
         .eq('id', data.user.id)
         .single();
-      if (active && profile && ['admin', 'teacher'].includes(profile.role)) {
-        setIsStaff(true);
+      if (active) {
+        setUserName(data.user.email ? "Talaba" : null);
+        if (profile && ['admin', 'teacher'].includes(profile.role)) {
+          setIsStaff(true);
+          setUserName(profile.full_name || "Admin");
+        }
       }
     });
     return () => {
@@ -103,6 +108,28 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
+        </div>
+
+        <div className="mb-3 px-1">
+          {userName ? (
+            <button
+              type="button"
+              onClick={async () => {
+                await supabase.auth.signOut();
+                window.location.assign('/');
+              }}
+              className="w-full py-2 px-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-red-500/15 hover:text-red-400 text-xs font-medium text-left cursor-pointer transition"
+            >
+              🚪 Chiqish ({userName})
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className="block w-full py-2 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold text-center transition"
+            >
+              🔑 Kirish / Ro‘yxatdan o‘tish
+            </Link>
+          )}
         </div>
 
         {/* O'qish rejimi (Theme) */}
