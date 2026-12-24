@@ -52,7 +52,7 @@ export default function LoginPage() {
         });
         setMessage(
           error
-            ? 'Ro‘yxatdan o‘tib bo‘lmadi. Birozdan keyin urinib ko‘ring.'
+            ? `Xatolik: ${error.message}`
             : 'Emailingizga tasdiqlash havolasi yuborildi.'
         );
       } else {
