@@ -355,7 +355,7 @@ export default function AdminDrugsPage() {
           <div className="text-xs font-bold mt-1">Moderatsiya</div>
           <div className="text-[11px] text-[var(--text-muted)]">UGC, bahsli, JSON</div>
         </Link>
-        <Link href="/books" className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 hover:border-cyan-500/60 transition">
+        <Link href="/farma/adminlar/kitoblar" className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 hover:border-cyan-500/60 transition">
           <div className="text-lg">📚</div>
           <div className="text-xs font-bold mt-1">Kitoblar</div>
           <div className="text-[11px] text-[var(--text-muted)]">Elektron kutubxona</div>
