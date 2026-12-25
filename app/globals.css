@@ -60,3 +60,25 @@ body {
 [data-theme="sepia"] .text-amber-400 {
   color: #9a3412;
 }
+
+/* Qo'llanma o'qish shrift o'lchamlari (A- / A+) */
+[data-read-size="sm"] article,
+[data-read-size="sm"] .reading-body {
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+[data-read-size="base"] article,
+[data-read-size="base"] .reading-body {
+  font-size: 1rem;
+  line-height: 1.75;
+}
+[data-read-size="lg"] article,
+[data-read-size="lg"] .reading-body {
+  font-size: 1.125rem;
+  line-height: 1.85;
+}
+[data-read-size="xl"] article,
+[data-read-size="xl"] .reading-body {
+  font-size: 1.25rem;
+  line-height: 1.9;
+}

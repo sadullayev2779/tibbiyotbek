@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import AppShell from '@/components/layout/AppShell';
+import ReadingToolbar from '@/components/ui/ReadingToolbar';
 import MarkdownView from '@/components/ui/MarkdownView';
 import AudioPlayer from '@/components/audio/AudioPlayer';
 import ModelViewer from '@/components/3d/ModelViewer';
@@ -92,7 +93,10 @@ export default async function TopicGuidePage({
         {/* Nazariy qo'llanma */}
         <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 md:p-8">
           {g?.content_md ? (
-            <MarkdownView content={g.content_md} />
+            <>
+            <ReadingToolbar topicKey={`${semId}-${topicId}`} topicTitle={topic?.title || "Mavzu"} href={`/semestr/${semId}/topic/${topicId}`} />
+            <div className="reading-body"><MarkdownView content={g.content_md} /></div>
+          </>
           ) : (
             <p className="text-sm text-[var(--text-muted)]">
               Bu mavzu uchun nazariy qo‘llanma matni hali kiritilmagan.
