@@ -1,5 +1,6 @@
 'use client';
 
+import AppShell from '@/components/layout/AppShell';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { Session } from '@supabase/supabase-js';
@@ -17,7 +18,7 @@ interface Drug {
 }
 
 const inputClass =
-  'w-full px-4 py-3 bg-[#0b1120] border border-gray-700 rounded-xl text-white focus:outline-none focus:border-cyan-500';
+  'w-full px-4 py-3 bg-[var(--bg-page)] border border-gray-700 rounded-xl text-white focus:outline-none focus:border-cyan-500';
 
 function errorText(error: { code?: string; message: string }): string {
   return error.code === '42501'
@@ -251,7 +252,7 @@ export default function AdminDrugsPage() {
 
   if (checkingSession || (session && roleAllowed === null)) {
     return (
-      <div className="min-h-screen bg-[#0b1120] text-gray-400 flex items-center justify-center">
+      <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-muted)] flex items-center justify-center">
         Yuklanmoqda...
       </div>
     );
@@ -259,10 +260,10 @@ export default function AdminDrugsPage() {
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-[#0b1120] text-white flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-[#111827] p-8 rounded-2xl border border-gray-800">
+      <div className="min-h-screen bg-[var(--bg-page)] text-white flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-[var(--bg-card)] p-8 rounded-2xl border border-gray-800">
           <h1 className="text-2xl font-bold text-cyan-400 mb-2">Admin panelga kirish</h1>
-          <p className="text-gray-400 text-sm mb-6">Admin email va parolingizni kiriting.</p>
+          <p className="text-[var(--text-muted)] text-sm mb-6">Admin email va parolingizni kiriting.</p>
 
           {authError && (
             <div
@@ -313,10 +314,10 @@ export default function AdminDrugsPage() {
 
   if (!roleAllowed) {
     return (
-      <div className="min-h-screen bg-[#0b1120] text-white flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-[#111827] p-8 rounded-2xl border border-red-500/30 text-center">
+      <div className="min-h-screen bg-[var(--bg-page)] text-white flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-[var(--bg-card)] p-8 rounded-2xl border border-red-500/30 text-center">
           <h1 className="text-xl font-bold text-red-300 mb-2">Ruxsat cheklangan</h1>
-          <p className="text-gray-400 text-sm mb-6">
+          <p className="text-[var(--text-muted)] text-sm mb-6">
             Bu sahifaga faqat admin yoki o‘qituvchi hisobi bilan kirish mumkin.
           </p>
           <div className="flex gap-3 justify-center">
@@ -341,17 +342,40 @@ export default function AdminDrugsPage() {
   const isEditing = editingId !== null;
 
   return (
-    <div className="min-h-screen bg-[#0b1120] text-white p-6 md:p-12">
+    <AppShell>
+      <div className="text-[var(--text-main)]">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        <Link href="/farma/dori" className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 hover:border-cyan-500/60 transition">
+          <div className="text-lg">💊</div>
+          <div className="text-xs font-bold mt-1">Dorilar bazasi</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Ro‘yxat va qidiruv</div>
+        </Link>
+        <Link href="/farma/adminlar/moderatsiya" className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 hover:border-cyan-500/60 transition">
+          <div className="text-lg">🛡️</div>
+          <div className="text-xs font-bold mt-1">Moderatsiya</div>
+          <div className="text-[11px] text-[var(--text-muted)]">UGC, bahsli, JSON</div>
+        </Link>
+        <Link href="/books" className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 hover:border-cyan-500/60 transition">
+          <div className="text-lg">📚</div>
+          <div className="text-xs font-bold mt-1">Kitoblar</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Elektron kutubxona</div>
+        </Link>
+        <Link href="/semestr" className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 hover:border-cyan-500/60 transition">
+          <div className="text-lg">🎓</div>
+          <div className="text-xs font-bold mt-1">Semestrlar</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Mavzular va testlar</div>
+        </Link>
+      </div>
       <div className="max-w-2xl mx-auto">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
           <h1 className="text-2xl md:text-3xl font-bold text-cyan-400">Admin panel</h1>
           <div className="flex items-center gap-4 text-sm">
-            <Link href="/farma/dori" className="text-gray-400 hover:text-cyan-400 transition">
+            <Link href="/farma/dori" className="text-[var(--text-muted)] hover:text-cyan-400 transition">
               &larr; Dorilar ro‘yxati
             </Link>
             <button
               onClick={handleLogout}
-              className="text-gray-400 hover:text-white transition cursor-pointer"
+              className="text-[var(--text-muted)] hover:text-white transition cursor-pointer"
             >
               Chiqish
             </button>
@@ -373,14 +397,14 @@ export default function AdminDrugsPage() {
 
         <div
           role="tablist"
-          className="flex gap-2 mb-6 p-1 bg-[#111827] border border-gray-800 rounded-xl"
+          className="flex gap-2 mb-6 p-1 bg-[var(--bg-card)] border border-gray-800 rounded-xl"
         >
           <button
             role="tab"
             aria-selected={tab === 'form'}
             onClick={() => setTab('form')}
             className={`flex-1 py-2.5 text-sm font-medium rounded-lg transition cursor-pointer ${
-              tab === 'form' ? 'bg-cyan-600 text-white' : 'text-gray-400 hover:text-white'
+              tab === 'form' ? 'bg-cyan-600 text-white' : 'text-[var(--text-muted)] hover:text-white'
             }`}
           >
             {isEditing ? 'Tahrirlash' : 'Yangi dori'}
@@ -390,7 +414,7 @@ export default function AdminDrugsPage() {
             aria-selected={tab === 'list'}
             onClick={() => setTab('list')}
             className={`flex-1 py-2.5 text-sm font-medium rounded-lg transition cursor-pointer ${
-              tab === 'list' ? 'bg-cyan-600 text-white' : 'text-gray-400 hover:text-white'
+              tab === 'list' ? 'bg-cyan-600 text-white' : 'text-[var(--text-muted)] hover:text-white'
             }`}
           >
             Mavjud dorilar{drugs.length > 0 ? ` (${drugs.length})` : ''}
@@ -401,7 +425,7 @@ export default function AdminDrugsPage() {
         <div>
           <form
             onSubmit={handleSubmit}
-            className={`space-y-5 bg-[#111827] p-6 md:p-8 rounded-2xl border ${
+            className={`space-y-5 bg-[var(--bg-card)] p-6 md:p-8 rounded-2xl border ${
               isEditing ? 'border-cyan-500/50' : 'border-gray-800'
             }`}
           >
@@ -512,13 +536,13 @@ export default function AdminDrugsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Nomi yoki guruhi bo‘yicha qidirish..."
-            className="w-full px-4 py-3 mb-4 bg-[#111827] border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+            className="w-full px-4 py-3 mb-4 bg-[var(--bg-card)] border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
           />
 
           {listLoading ? (
-            <p className="text-gray-400 text-sm py-6 text-center">Yuklanmoqda...</p>
+            <p className="text-[var(--text-muted)] text-sm py-6 text-center">Yuklanmoqda...</p>
           ) : listError ? (
-            <div className="text-center py-6 bg-[#111827] rounded-2xl border border-red-500/30">
+            <div className="text-center py-6 bg-[var(--bg-card)] rounded-2xl border border-red-500/30">
               <p className="text-red-300 text-sm mb-3">{listError}</p>
               <button
                 onClick={loadDrugs}
@@ -528,7 +552,7 @@ export default function AdminDrugsPage() {
               </button>
             </div>
           ) : filteredDrugs.length === 0 ? (
-            <p className="text-gray-500 text-sm py-6 text-center bg-[#111827] rounded-2xl border border-gray-800">
+            <p className="text-gray-500 text-sm py-6 text-center bg-[var(--bg-card)] rounded-2xl border border-gray-800">
               {drugs.length === 0 ? 'Bazada hali dori yo‘q.' : 'Hech narsa topilmadi.'}
             </p>
           ) : (
@@ -536,7 +560,7 @@ export default function AdminDrugsPage() {
               {filteredDrugs.map((drug) => (
                 <li
                   key={drug.id}
-                  className={`p-5 bg-[#111827] rounded-2xl border ${
+                  className={`p-5 bg-[var(--bg-card)] rounded-2xl border ${
                     editingId === drug.id ? 'border-cyan-500/50' : 'border-gray-800'
                   }`}
                 >
@@ -553,7 +577,7 @@ export default function AdminDrugsPage() {
                     )}
                   </div>
                   <h3 className="font-bold text-white">{drug.name}</h3>
-                  <p className="text-gray-400 text-sm line-clamp-2 mt-1">
+                  <p className="text-[var(--text-muted)] text-sm line-clamp-2 mt-1">
                     {drug.mechanism_of_action}
                   </p>
 
@@ -563,7 +587,7 @@ export default function AdminDrugsPage() {
                         <span className="text-red-300 mr-auto">Rostdan o‘chiraymi?</span>
                         <button
                           onClick={() => setConfirmDeleteId(null)}
-                          className="text-gray-400 hover:text-white cursor-pointer"
+                          className="text-[var(--text-muted)] hover:text-white cursor-pointer"
                         >
                           Yo‘q
                         </button>
@@ -600,5 +624,6 @@ export default function AdminDrugsPage() {
         )}
       </div>
     </div>
+    </AppShell>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import AppShell from '@/components/layout/AppShell';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
@@ -72,22 +73,22 @@ export default function AiAssistantPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0b1120] text-white flex flex-col">
+    <AppShell><div className="text-[var(--text-main)] flex flex-col">
       <div className="max-w-3xl w-full mx-auto px-6 pt-8 md:pt-12">
         <div className="flex items-center justify-between mb-2">
-          <Link href="/farma/dori" className="text-xs text-gray-400 hover:text-cyan-400">
+          <Link href="/farma/dori" className="text-xs text-[var(--text-muted)] hover:text-cyan-400">
             &larr; Dorilar bazasi
           </Link>
         </div>
         <h1 className="text-2xl md:text-3xl font-bold text-cyan-400 mb-1">AI yordamchi</h1>
-        <p className="text-sm text-gray-400 mb-6">
+        <p className="text-sm text-[var(--text-muted)] mb-6">
           Platforma bazasi va ilmiy manbalar asosida javob beradi. Manbasi yo‘q ma’lumot alohida belgilanadi.
         </p>
       </div>
 
       <div className="flex-1 max-w-3xl w-full mx-auto px-6 space-y-4 pb-4">
         {messages.length === 0 && (
-          <div className="bg-[#111827] border border-gray-800 rounded-2xl p-5">
+          <div className="bg-[var(--bg-card)] border border-gray-800 rounded-2xl p-5">
             <p className="text-sm text-gray-300 mb-3">Savol bering yoki namunadan tanlang:</p>
             <div className="flex flex-wrap gap-2">
               {EXAMPLES.map((q) => (
@@ -112,7 +113,7 @@ export default function AiAssistantPage() {
             </div>
           ) : (
             <div key={i} className="flex justify-start">
-              <div className="max-w-[92%] bg-[#111827] border border-gray-800 rounded-2xl rounded-bl-md px-4 py-3">
+              <div className="max-w-[92%] bg-[var(--bg-card)] border border-gray-800 rounded-2xl rounded-bl-md px-4 py-3">
                 <p className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap">
                   {m.content}
                 </p>
@@ -125,7 +126,7 @@ export default function AiAssistantPage() {
 
                 {m.sources && m.sources.length > 0 && (
                   <div className="mt-3 pt-3 border-t border-gray-800">
-                    <p className="text-xs text-gray-400 mb-2">Manbalar:</p>
+                    <p className="text-xs text-[var(--text-muted)] mb-2">Manbalar:</p>
                     <ul className="space-y-1">
                       {m.sources.map((s) => (
                         <li key={s.url}>
@@ -158,7 +159,7 @@ export default function AiAssistantPage() {
 
         {loading && (
           <div className="flex justify-start">
-            <div className="bg-[#111827] border border-gray-800 rounded-2xl px-4 py-3 text-sm text-gray-400">
+            <div className="bg-[var(--bg-card)] border border-gray-800 rounded-2xl px-4 py-3 text-sm text-[var(--text-muted)]">
               Manbalar qidirilmoqda...
             </div>
           </div>
@@ -176,7 +177,7 @@ export default function AiAssistantPage() {
         <div ref={bottomRef} />
       </div>
 
-      <div className="sticky bottom-0 bg-[#0b1120]/95 backdrop-blur border-t border-gray-800">
+      <div className="sticky bottom-0 bg-[var(--bg-page)]/95 backdrop-blur border-t border-gray-800">
         <div className="max-w-3xl w-full mx-auto px-6 py-4">
           <form
             onSubmit={(e) => {
@@ -201,7 +202,7 @@ export default function AiAssistantPage() {
                 }
               }}
               placeholder="Dori haqida savol yozing..."
-              className="flex-1 px-4 py-3 bg-[#111827] border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400 resize-none"
+              className="flex-1 px-4 py-3 bg-[var(--bg-card)] border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400 resize-none"
             />
             <button
               type="submit"
@@ -217,6 +218,6 @@ export default function AiAssistantPage() {
           </p>
         </div>
       </div>
-    </div>
+    </div></AppShell>
   );
 }

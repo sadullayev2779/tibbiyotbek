@@ -1,5 +1,6 @@
 'use client';
 
+import AppShell from '@/components/layout/AppShell';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -101,11 +102,11 @@ export default function DrugsDatabasePage() {
   const embedUrl = selectedDrug ? toYouTubeEmbedUrl(selectedDrug.video_url) : null;
 
   return (
-    <div className="min-h-screen bg-[#0b1120] text-white p-6 md:p-12">
+    <AppShell><div className="text-[var(--text-main)] p-6 md:p-12">
       <div className="max-w-4xl mx-auto">
         <div className="mb-8">
           <div className="flex items-center justify-between mb-2">
-            <Link href="/" className="text-xs text-gray-400 hover:text-cyan-400">
+            <Link href="/" className="text-xs text-[var(--text-muted)] hover:text-cyan-400">
               &larr; Bosh sahifaga qaytish
             </Link>
             <div className="flex items-center gap-2">
@@ -140,7 +141,7 @@ export default function DrugsDatabasePage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Dori nomi yoki guruhini kiriting (masalan, Paratsetamol)..."
-            className="w-full px-5 py-3.5 bg-[#111827] border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+            className="w-full px-5 py-3.5 bg-[var(--bg-card)] border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
           />
           {!loading && !error && drugs.length > 0 && (
             <p className="text-xs text-gray-500 mt-2">
@@ -152,9 +153,9 @@ export default function DrugsDatabasePage() {
         </div>
 
         {loading ? (
-          <div className="text-center py-12 text-gray-400">Ma’lumotlar yuklanmoqda...</div>
+          <div className="text-center py-12 text-[var(--text-muted)]">Ma’lumotlar yuklanmoqda...</div>
         ) : error ? (
-          <div className="text-center py-12 bg-[#111827] rounded-2xl border border-red-500/30">
+          <div className="text-center py-12 bg-[var(--bg-card)] rounded-2xl border border-red-500/30">
             <p className="text-red-300 text-sm mb-4">{error}</p>
             <button
               onClick={fetchDrugs}
@@ -164,7 +165,7 @@ export default function DrugsDatabasePage() {
             </button>
           </div>
         ) : filteredDrugs.length === 0 ? (
-          <div className="text-center py-12 bg-[#111827] rounded-2xl border border-gray-800 text-gray-400">
+          <div className="text-center py-12 bg-[var(--bg-card)] rounded-2xl border border-gray-800 text-[var(--text-muted)]">
             {drugs.length === 0
               ? 'Hozircha bazada dori yo‘q.'
               : 'Bu so‘rov bo‘yicha dori topilmadi. Boshqacha yozib ko‘ring.'}
@@ -174,7 +175,7 @@ export default function DrugsDatabasePage() {
             {filteredDrugs.map((drug) => (
               <div
                 key={drug.id}
-                className="p-6 bg-[#111827] border border-gray-800 hover:border-cyan-500/40 rounded-2xl transition"
+                className="p-6 bg-[var(--bg-card)] border border-gray-800 hover:border-cyan-500/40 rounded-2xl transition"
               >
                 {drug.pharmacological_group && (
                   <span className="inline-block px-3 py-1 bg-emerald-500/10 text-emerald-400 text-xs font-medium rounded-lg mb-3">
@@ -182,7 +183,7 @@ export default function DrugsDatabasePage() {
                   </span>
                 )}
                 <h2 className="text-xl font-bold text-white mb-2">{drug.name}</h2>
-                <p className="text-gray-400 text-sm line-clamp-2 mb-4">
+                <p className="text-[var(--text-muted)] text-sm line-clamp-2 mb-4">
                   {drug.mechanism_of_action}
                 </p>
                 <div className="flex justify-end">
@@ -209,7 +210,7 @@ export default function DrugsDatabasePage() {
             aria-modal="true"
             aria-labelledby="drug-title"
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#111827] border border-gray-700 rounded-2xl max-w-2xl w-full p-6 md:p-8 max-h-[90vh] overflow-y-auto"
+            className="bg-[var(--bg-card)] border border-gray-700 rounded-2xl max-w-2xl w-full p-6 md:p-8 max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-start justify-between gap-4 mb-4">
               <div>
@@ -225,7 +226,7 @@ export default function DrugsDatabasePage() {
               <button
                 onClick={() => setSelectedDrug(null)}
                 aria-label="Yopish"
-                className="text-gray-400 hover:text-white text-2xl leading-none cursor-pointer"
+                className="text-[var(--text-muted)] hover:text-white text-2xl leading-none cursor-pointer"
               >
                 &times;
               </button>
@@ -266,6 +267,6 @@ export default function DrugsDatabasePage() {
           </div>
         </div>
       )}
-    </div>
+    </div></AppShell>
   );
 }
