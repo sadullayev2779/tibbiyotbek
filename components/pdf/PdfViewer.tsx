@@ -53,7 +53,7 @@ export default function PdfViewer({
         if (active && json.watermark) setWatermark(json.watermark);
 
         if (!res.ok || !json.url) throw new Error(json.error || "Xavfsiz havola olinmadi");
-        const loadingTask = pdfjsLib.getDocument(json.url);
+        const loadingTask = pdfjsLib.getDocument({ url: json.url, withCredentials: false });
         const doc = await loadingTask.promise;
         if (!active) return;
         setPdfDoc(doc);
