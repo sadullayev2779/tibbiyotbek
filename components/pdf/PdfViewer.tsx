@@ -115,6 +115,19 @@ export default function PdfViewer({
       },
       { onConflict: 'user_id,book_id' }
     );
+    try {
+      const key = `book-${bookId}`;
+      const raw = window.localStorage.getItem("tb_bookmarks") || "[]";
+      const list = JSON.parse(raw);
+      const next = [
+        { key, title: `Kitob #${bookId} — ${pageNum}-sahifa`, href: `/books/${bookId}` },
+        ...(Array.isArray(list) ? list.filter((b) => b.key !== key) : []),
+      ];
+      window.localStorage.setItem("tb_bookmarks", JSON.stringify(next));
+      window.dispatchEvent(new Event("tb_bookmarks_updated"));
+    } catch {
+      // ignore storage errors
+    }
     setSavedNotice(`${pageNum}-sahifa xatcho‘pga saqlandi`);
     setTimeout(() => setSavedNotice(null), 2500);
   };
