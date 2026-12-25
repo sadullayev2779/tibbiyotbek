@@ -12,6 +12,11 @@ type BookRow = {
   description: string | null;
 };
 
+type BookBookmarkRow = {
+  book_id: string | number;
+  page_number: number;
+};
+
 export default async function BooksPage() {
   const supabase = await createServerSupabase();
   const { data } = await supabase
@@ -21,6 +26,26 @@ export default async function BooksPage() {
     .order('id', { ascending: false });
 
   const books = (data ?? []) as BookRow[];
+
+  const { data: authData } = await supabase.auth.getUser();
+  let bookBookmarks: { bookId: string; title: string; pageNumber: number }[] = [];
+
+  if (authData.user) {
+    const { data: bmData } = await supabase
+      .from('book_bookmarks')
+      .select('book_id, page_number')
+      .eq('user_id', authData.user.id);
+
+    const rows = (bmData ?? []) as BookBookmarkRow[];
+    const bookMap = new Map(books.map((b) => [String(b.id), b.title]));
+    bookBookmarks = rows
+      .filter((r) => bookMap.has(String(r.book_id)))
+      .map((r) => ({
+        bookId: String(r.book_id),
+        title: bookMap.get(String(r.book_id)) || 'Kitob',
+        pageNumber: r.page_number,
+      }));
+  }
 
   return (
     <AppShell>
@@ -32,6 +57,29 @@ export default async function BooksPage() {
           Himoyalangan o‘quv qo‘llanmalar va darsliklar. O‘qish faqat platforma ichida amalga oshiriladi.
         </p>
       </div>
+
+      {bookBookmarks.length > 0 && (
+        <section className="mb-8">
+          <h2 className="text-lg font-bold mb-3">🔖 Saqlangan kitob sahifalari</h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {bookBookmarks.map((bm) => (
+              <Link
+                key={bm.bookId}
+                href={`/books/${bm.bookId}`}
+                className="flex items-center justify-between gap-3 p-4 rounded-2xl border border-cyan-500/30 bg-[var(--bg-card)] hover:border-cyan-400 transition"
+              >
+                <div className="min-w-0">
+                  <div className="font-semibold text-sm truncate">{bm.title}</div>
+                  <div className="text-xs text-cyan-400 mt-0.5">{bm.pageNumber}-sahifa</div>
+                </div>
+                <span className="text-xs font-semibold text-cyan-400 shrink-0">
+                  Davom etish &rarr;
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {books.length === 0 ? (
         <div className="p-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-center text-sm text-[var(--text-muted)]">
@@ -66,7 +114,8 @@ export default async function BooksPage() {
           ))}
         </div>
       )}
-          <BookmarksList />
+
+      <BookmarksList />
     </AppShell>
   );
 }
