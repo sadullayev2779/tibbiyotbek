@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 
 interface BookmarkItem {
@@ -9,24 +9,44 @@ interface BookmarkItem {
   href: string;
 }
 
+const EMPTY_LIST: BookmarkItem[] = [];
+let cachedRaw: string | null = null;
+let cachedParsed: BookmarkItem[] = EMPTY_LIST;
+
+function getSnapshot(): BookmarkItem[] {
+  try {
+    const raw = window.localStorage.getItem("tb_bookmarks") || "[]";
+    if (raw === cachedRaw) return cachedParsed;
+    cachedRaw = raw;
+    const parsed = JSON.parse(raw) as BookmarkItem[];
+    cachedParsed = Array.isArray(parsed) ? parsed : EMPTY_LIST;
+    return cachedParsed;
+  } catch {
+    return EMPTY_LIST;
+  }
+}
+
+function getServerSnapshot(): BookmarkItem[] {
+  return EMPTY_LIST;
+}
+
+function subscribe(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener("tb_bookmarks_updated", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("tb_bookmarks_updated", callback);
+  };
+}
+
 export default function BookmarksList() {
-  const [items, setItems] = useState<BookmarkItem[]>(() => {
-    if (typeof window === "undefined") return [];
-    try {
-      const raw = JSON.parse(
-        window.localStorage.getItem("tb_bookmarks") || "[]"
-      ) as BookmarkItem[];
-      return Array.isArray(raw) ? raw : [];
-    } catch {
-      return [];
-    }
-  });
+  const items = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const removeBookmark = (key: string) => {
     const next = items.filter((b) => b.key !== key);
-    setItems(next);
     try {
       window.localStorage.setItem("tb_bookmarks", JSON.stringify(next));
+      window.dispatchEvent(new Event("tb_bookmarks_updated"));
     } catch {
       // ignore storage errors
     }

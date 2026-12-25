@@ -55,6 +55,7 @@ export default function ReadingToolbar({
         ? list.filter((b) => b.key !== topicKey)
         : [{ key: topicKey, title: topicTitle, href }, ...list];
       window.localStorage.setItem("tb_bookmarks", JSON.stringify(next));
+      window.dispatchEvent(new Event("tb_bookmarks_updated"));
       setBookmarked(!exists);
     } catch {
       // ignore storage errors
