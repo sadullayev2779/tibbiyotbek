@@ -58,6 +58,22 @@ export default function PdfViewer({
         if (!active) return;
         setPdfDoc(doc);
         setNumPages(doc.numPages);
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const qp = Number(params.get("page"));
+          if (qp >= 1 && qp <= doc.numPages) {
+            setPageNum(qp);
+          } else {
+            const raw = window.localStorage.getItem("tb_bookmarks") || "[]";
+            const list = JSON.parse(raw) as { key: string; href?: string }[];
+            const found = Array.isArray(list) ? list.find((b) => b.key === `book-${bookId}`) : undefined;
+            const m = found?.href?.match(/page=(\d+)/);
+            const saved = m ? Number(m[1]) : 0;
+            if (saved >= 1 && saved <= doc.numPages) setPageNum(saved);
+          }
+        } catch {
+          // ignore
+        }
         setLoading(false);
       } catch (err) {
         if (active) {
@@ -110,7 +126,7 @@ export default function PdfViewer({
       const raw = window.localStorage.getItem("tb_bookmarks") || "[]";
       const list = JSON.parse(raw);
       const next = [
-        { key, title: `Kitob #${bookId} — ${pageNum}-sahifa`, href: `/books/${bookId}` },
+        { key, title: `Kitob #${bookId} — ${pageNum}-sahifa`, href: `/books/${bookId}?page=${pageNum}` },
         ...(Array.isArray(list) ? list.filter((b: { key: string }) => b.key !== key) : []),
       ];
       window.localStorage.setItem("tb_bookmarks", JSON.stringify(next));
