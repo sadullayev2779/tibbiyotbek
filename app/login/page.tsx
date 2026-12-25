@@ -12,7 +12,7 @@ function safeNext(raw: string | null) {
 function translateAuthError(msg: string) {
   const lower = msg.toLowerCase();
   if (lower.includes('invalid login credentials')) return 'Email yoki parol noto‘g‘ri.';
-  if (lower.includes('email not confirmed')) return 'Email tasdiqlanmagan. "Kodim bor" orqali 6 xonali kodni kiriting.';
+  if (lower.includes('email not confirmed')) return 'Email tasdiqlanmagan. Ro‘yxatdan o‘tish orqali yangi kod oling.';
   if (lower.includes('after') && lower.includes('seconds')) return 'Xavfsizlik uchun biroz kutib, qayta urinib ko‘ring.';
   if (lower.includes('token has expired') || lower.includes('invalid')) return 'Kod noto‘g‘ri yoki muddati tugagan.';
   if (lower.includes('signups not allowed')) return 'Hozircha yangi ro‘yxatdan o‘tish vaqtincha yopiq.';
@@ -279,15 +279,6 @@ export default function LoginPage() {
                 className="text-cyan-400 hover:underline cursor-pointer"
               >
                 Ro‘yxatdan o‘tish
-              </button>
-            )}
-            {mode !== 'verify' && (
-              <button
-                type="button"
-                onClick={() => switchMode('verify', 'Emailingizga kelgan 6 xonali kodni kiriting.')}
-                className="text-cyan-400 hover:underline cursor-pointer"
-              >
-                Kodim bor
               </button>
             )}
             {mode === 'signin' && (
