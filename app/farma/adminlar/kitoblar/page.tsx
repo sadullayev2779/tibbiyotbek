@@ -74,8 +74,10 @@ export default function AdminBooksPage() {
       setFile(null);
       return;
     }
-    if (candidate.type !== 'application/pdf') {
-      setNotice({ text: 'Faqat PDF formatidagi fayl yuklash mumkin.', type: 'error' });
+    const allowedExt = [".pdf",".epub",".mobi",".azw",".azw3",".fb2",".djvu",".cbz",".cbr",".doc",".docx",".odt",".rtf",".txt",".md",".ppt",".pptx",".odp",".xls",".xlsx",".csv"];
+    const lowerName = candidate.name.toLowerCase();
+    if (!allowedExt.some((ext) => lowerName.endsWith(ext))) {
+      setNotice({ text: 'Bu fayl formati qo‘llab-quvvatlanmaydi.', type: 'error' });
       return;
     }
     if (candidate.size > 50 * 1024 * 1024) {
@@ -104,7 +106,7 @@ export default function AdminBooksPage() {
 
       const { error: upErr } = await supabase.storage
         .from('books')
-        .upload(storagePath, file, { contentType: 'application/pdf', upsert: false });
+        .upload(storagePath, file, { contentType: file.type || 'application/octet-stream', upsert: false });
 
       if (upErr) {
         setNotice({ text: `Storage xatosi: ${upErr.message}`, type: 'error' });
@@ -219,9 +221,9 @@ export default function AdminBooksPage() {
           className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 space-y-5 shadow-sm"
         >
           <div>
-            <h2 className="text-base font-bold text-cyan-400">Yangi PDF kitob yuklash</h2>
+            <h2 className="text-base font-bold text-cyan-400">Yangi kitob yuklash</h2>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Faylni quyidagi maydonga tashlang yoki kompyuterdan tanlang (maks. 50 MB).
+              Faylni quyidagi maydonga tashlang yoki kompyuterdan tanlang (PDF, EPUB, MOBI, FB2, DJVU, DOCX, PPTX va b. • maks. 50 MB).
             </p>
           </div>
 
@@ -249,7 +251,7 @@ export default function AdminBooksPage() {
             <input
               ref={fileInputRef}
               type="file"
-              accept="application/pdf"
+              accept=".pdf,.epub,.mobi,.azw,.azw3,.fb2,.djvu,.cbz,.cbr,.doc,.docx,.odt,.rtf,.txt,.md,.ppt,.pptx,.odp,.xls,.xlsx,.csv"
               onChange={(e) => pickFile(e.target.files?.[0] || null)}
               className="hidden"
             />
@@ -267,7 +269,7 @@ export default function AdminBooksPage() {
               <div className="space-y-1.5">
                 <div className="text-3xl">📥</div>
                 <div className="text-sm font-semibold text-[var(--text-main)]">
-                  PDF faylni shu yerga tashlang
+                  Kitob faylini shu yerga tashlang
                 </div>
                 <div className="text-xs text-[var(--text-muted)]">
                   yoki fayl tanlash uchun bosing

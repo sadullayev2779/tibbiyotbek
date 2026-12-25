@@ -58,9 +58,10 @@ export default function PdfViewer({
         setPdfDoc(doc);
         setNumPages(doc.numPages);
         setLoading(false);
-      } catch {
+      } catch (err) {
         if (active) {
-          setError('PDF faylni ochib bo‘lmadi');
+          const msg = err instanceof Error ? err.message : '';
+          setError(`PDF faylni ochib bo‘lmadi. Internet tezligi past yoki ulanish uzildi. ${msg}`.trim());
           setLoading(false);
         }
       }
