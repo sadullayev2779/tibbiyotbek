@@ -23,6 +23,9 @@ function translateAuthError(msg: string) {
 export default function LoginPage() {
   const [mode, setMode] = useState<'signin' | 'signup' | 'verify' | 'reset'>('signin');
   const [name, setName] = useState('');
+  const [institution, setInstitution] = useState('');
+  const [faculty, setFaculty] = useState('1-davolash');
+  const [groupName, setGroupName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -86,7 +89,7 @@ export default function LoginPage() {
           email: email.trim(),
           password,
           options: {
-            data: { full_name: name.trim() },
+            data: { full_name: name.trim(), institution: institution.trim(), faculty, group_name: groupName.trim() },
             emailRedirectTo: `${origin}/auth/callback`,
           },
         });
@@ -169,6 +172,42 @@ export default function LoginPage() {
               autoComplete="name"
               className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--text-main)]"
             />
+          )}
+          {mode === 'signup' && (
+            <>
+              <input
+                type="text"
+                placeholder="O‘quv muassasa (masalan, TTA)"
+                value={institution}
+                onChange={(e) => setInstitution(e.target.value)}
+                required
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--text-main)]"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={faculty}
+                  onChange={(e) => setFaculty(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--text-main)]"
+                >
+                  <option value="1-davolash">1-davolash</option>
+                  <option value="2-davolash">2-davolash</option>
+                  <option value="3-davolash">3-davolash</option>
+                  <option value="Pediatriya">Pediatriya</option>
+                  <option value="Stomatologiya">Stomatologiya</option>
+                  <option value="Farmatsiya">Farmatsiya</option>
+                  <option value="Tibbiy-pedagogika">Tibbiy-pedagogika</option>
+                  <option value="Boshqa">Boshqa</option>
+                </select>
+                <input
+                  type="text"
+                  placeholder="Guruh (masalan, 201)"
+                  value={groupName}
+                  onChange={(e) => setGroupName(e.target.value)}
+                  required
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--text-main)]"
+                />
+              </div>
+            </>
           )}
 
           <input
