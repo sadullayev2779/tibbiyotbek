@@ -45,6 +45,22 @@ export default function LoginPage() {
     setMessage(msg ? { text: msg, type: 'info' } : null);
   };
 
+  const handleGoogleSignIn = async () => {
+    setLoading(true);
+    setMessage(null);
+    const nextPath = safeNext(new URLSearchParams(window.location.search).get('next'));
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+      },
+    });
+    if (error) {
+      setMessage({ text: translateAuthError(error.message), type: 'error' });
+      setLoading(false);
+    }
+  };
+
   const handleResend = async () => {
     if (!email.trim() || resendTimer > 0) return;
     setLoading(true);
@@ -284,6 +300,25 @@ export default function LoginPage() {
                     : 'Havola yuborish'}
           </button>
         </form>
+
+        {(mode === 'signin' || mode === 'signup') && (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
+              <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+              <span>yoki</span>
+              <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+            </div>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={handleGoogleSignIn}
+              className="w-full py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-cyan-500/60 text-sm font-semibold text-[var(--text-main)] flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-60"
+            >
+              <span>G</span>
+              <span>Google bilan kirish</span>
+            </button>
+          </div>
+        )}
 
         {message && (
           <div
