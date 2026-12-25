@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import AppShell from '@/components/layout/AppShell';
 import { supabase } from '@/lib/supabase';
@@ -30,8 +30,10 @@ export default function AdminBooksPage() {
   const [description, setDescription] = useState('');
   const [semesterId, setSemesterId] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [dragActive, setDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState<{ text: string; type: 'ok' | 'error' } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const loadData = async () => {
     const [{ data: b }, { data: s }] = await Promise.all([
@@ -66,14 +68,30 @@ export default function AdminBooksPage() {
     };
   }, []);
 
+  const pickFile = (candidate: File | null) => {
+    setNotice(null);
+    if (!candidate) {
+      setFile(null);
+      return;
+    }
+    if (candidate.type !== 'application/pdf') {
+      setNotice({ text: 'Faqat PDF formatidagi fayl yuklash mumkin.', type: 'error' });
+      return;
+    }
+    if (candidate.size > 50 * 1024 * 1024) {
+      setNotice({
+        text: `Fayl hajmi ${(candidate.size / 1024 / 1024).toFixed(1)} MB — 50 MB dan kichik PDF tanlang.`,
+        type: 'error',
+      });
+      return;
+    }
+    setFile(candidate);
+  };
+
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) {
       setNotice({ text: 'Iltimos, PDF fayl tanlang.', type: 'error' });
-      return;
-    }
-    if (file.type !== 'application/pdf') {
-      setNotice({ text: 'Faqat PDF formatidagi fayl yuklash mumkin.', type: 'error' });
       return;
     }
 
@@ -114,6 +132,7 @@ export default function AdminBooksPage() {
       setDescription('');
       setSemesterId('');
       setFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setNotice({ text: 'Kitob muvaffaqiyatli yuklandi va kutubxonaga qo‘shildi!', type: 'ok' });
       await loadData();
     } finally {
@@ -185,7 +204,7 @@ export default function AdminBooksPage() {
 
         {notice && (
           <div
-            className={`rounded-xl px-4 py-3 text-xs border ${
+            className={`rounded-xl px-4 py-3 text-xs font-medium border ${
               notice.type === 'ok'
                 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
                 : 'bg-red-500/10 border-red-500/30 text-red-400'
@@ -197,84 +216,167 @@ export default function AdminBooksPage() {
 
         <form
           onSubmit={handleUpload}
-          className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4"
+          className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 space-y-5 shadow-sm"
         >
-          <h2 className="text-base font-bold text-cyan-400">📥 Yangi PDF kitob yuklash</h2>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div>
+            <h2 className="text-base font-bold text-cyan-400">Yangi PDF kitob yuklash</h2>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              Faylni quyidagi maydonga tashlang yoki kompyuterdan tanlang (maks. 50 MB).
+            </p>
+          </div>
+
+          {/* Drag & Drop zone */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragActive(true);
+            }}
+            onDragLeave={() => setDragActive(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragActive(false);
+              pickFile(e.dataTransfer.files?.[0] || null);
+            }}
+            onClick={() => fileInputRef.current?.click()}
+            className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition ${
+              dragActive
+                ? 'border-cyan-500 bg-cyan-500/10'
+                : file
+                  ? 'border-emerald-500/60 bg-emerald-500/5'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 hover:border-cyan-500/50'
+            }`}
+          >
             <input
-              type="text"
-              placeholder="Kitob nomi *"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-              className="px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--text-main)]"
-            />
-            <input
-              type="text"
-              placeholder="Muallif *"
-              value={author}
-              onChange={(e) => setAuthor(e.target.value)}
-              required
-              className="px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--text-main)]"
-            />
-            <select
-              value={semesterId}
-              onChange={(e) => setSemesterId(e.target.value)}
-              className="px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--text-main)]"
-            >
-              <option value="">Semestr (ixtiyoriy)</option>
-              {semesters.map((s) => (
-                <option key={s.id} value={String(s.id)}>
-                  {s.title}
-                </option>
-              ))}
-            </select>
-            <input
+              ref={fileInputRef}
               type="file"
               accept="application/pdf"
-              onChange={(e) => setFile(e.target.files?.[0] || null)}
-              required
-              className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-main)]"
+              onChange={(e) => pickFile(e.target.files?.[0] || null)}
+              className="hidden"
             />
+            {file ? (
+              <div className="space-y-1">
+                <div className="text-2xl">📄</div>
+                <div className="text-sm font-bold text-[var(--text-main)] break-all">
+                  {file.name}
+                </div>
+                <div className="text-xs text-[var(--text-muted)]">
+                  {(file.size / 1024 / 1024).toFixed(2)} MB • O‘zgartirish uchun bosing
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <div className="text-3xl">📥</div>
+                <div className="text-sm font-semibold text-[var(--text-main)]">
+                  PDF faylni shu yerga tashlang
+                </div>
+                <div className="text-xs text-[var(--text-muted)]">
+                  yoki fayl tanlash uchun bosing
+                </div>
+              </div>
+            )}
           </div>
-          <textarea
-            rows={2}
-            placeholder="Qisqa tavsif (ixtiyoriy)"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--text-main)]"
-          />
-          <button
-            type="submit"
-            disabled={uploading}
-            className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold cursor-pointer disabled:opacity-60 transition"
-          >
-            {uploading ? 'Yuklanmoqda...' : 'Kutubxonaga yuklash'}
-          </button>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <label className="space-y-1.5 text-xs">
+              <span className="font-semibold text-[var(--text-muted)]">Kitob nomi *</span>
+              <input
+                type="text"
+                placeholder="Masalan: Rang & Dale Pharmacology"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--text-main)]"
+              />
+            </label>
+            <label className="space-y-1.5 text-xs">
+              <span className="font-semibold text-[var(--text-muted)]">Muallif *</span>
+              <input
+                type="text"
+                placeholder="Masalan: H.P. Rang, J.M. Ritter"
+                value={author}
+                onChange={(e) => setAuthor(e.target.value)}
+                required
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--text-main)]"
+              />
+            </label>
+            <label className="space-y-1.5 text-xs">
+              <span className="font-semibold text-[var(--text-muted)]">Semestr (ixtiyoriy)</span>
+              <select
+                value={semesterId}
+                onChange={(e) => setSemesterId(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--text-main)]"
+              >
+                <option value="">Barcha semestrlar uchun</option>
+                {semesters.map((s) => (
+                  <option key={s.id} value={String(s.id)}>
+                    {s.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1.5 text-xs">
+              <span className="font-semibold text-[var(--text-muted)]">Qisqa tavsif (ixtiyoriy)</span>
+              <input
+                type="text"
+                placeholder="Masalan: Umumiy va klinik farmakologiya darsligi"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm text-[var(--text-main)]"
+              />
+            </label>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <p className="text-[11px] text-[var(--text-muted)]">
+              {uploading
+                ? 'Katta fayllar internet tezligiga qarab 1–3 daqiqa yuklanadi. Sahifani yopmang...'
+                : 'Yuklangach kitob darhol /books bo‘limida ko‘rinadi.'}
+            </p>
+            <button
+              type="submit"
+              disabled={uploading || !file}
+              className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold cursor-pointer disabled:opacity-50 transition"
+            >
+              {uploading ? 'Yuklanmoqda...' : 'Kutubxonaga yuklash'}
+            </button>
+          </div>
         </form>
 
-        <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-3">
+        <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 space-y-4">
           <h2 className="text-base font-bold text-cyan-400">
-            📚 Mavjud kitoblar ({books.length})
+            Mavjud kitoblar ({books.length})
           </h2>
           {books.length === 0 ? (
             <p className="text-xs text-[var(--text-muted)]">Hozircha kitob yuklanmagan.</p>
           ) : (
-            <div className="space-y-2.5">
+            <div className="grid gap-3 md:grid-cols-2">
               {books.map((b) => (
                 <div
                   key={b.id}
-                  className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 flex flex-wrap items-center justify-between gap-3 text-xs"
+                  className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 flex flex-col justify-between gap-3"
                 >
-                  <div>
-                    <div className="font-bold text-[var(--text-main)]">{b.title}</div>
-                    <div className="text-[var(--text-muted)]">{b.author}</div>
+                  <div className="flex items-start gap-3">
+                    <div className="h-10 w-10 rounded-lg bg-cyan-600/15 text-cyan-400 flex items-center justify-center text-lg shrink-0">
+                      📕
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-[var(--text-main)] truncate">
+                        {b.title}
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)] truncate">{b.author}</div>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <Link
+                      href={`/books/${b.id}`}
+                      className="px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] font-medium hover:border-cyan-500/50 transition"
+                    >
+                      Ochish →
+                    </Link>
                     <button
                       type="button"
                       onClick={() => togglePublish(b)}
-                      className={`px-3 py-1 rounded-lg font-semibold cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
                         b.is_published
                           ? 'bg-emerald-600 text-white'
                           : 'bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-muted)]'
@@ -285,7 +387,7 @@ export default function AdminBooksPage() {
                     <button
                       type="button"
                       onClick={() => deleteBook(b)}
-                      className="px-3 py-1 rounded-lg bg-red-600 text-white font-semibold cursor-pointer"
+                      className="ml-auto px-3 py-1.5 rounded-lg bg-red-600 text-white font-semibold cursor-pointer"
                     >
                       O‘chirish
                     </button>
