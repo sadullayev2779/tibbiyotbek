@@ -122,7 +122,7 @@ export default function PdfViewer({
 
   const saveBookmark = async () => {
     try {
-      const key = `book-${bookId}`;
+      const key = `book-${bookId}-p${pageNum}`;
       const raw = window.localStorage.getItem("tb_bookmarks") || "[]";
       const list = JSON.parse(raw);
       const next = [
