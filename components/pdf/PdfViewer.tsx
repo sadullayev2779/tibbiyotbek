@@ -591,7 +591,7 @@ export default function PdfViewer({
             >
               −
             </button>
-            <span className="text-[11px] font-mono w-10 text-center">{Math.round(scale * 100)}%</span>
+            <button type="button" onClick={() => setScale(1.0)} className="text-[11px] font-mono w-11 text-center hover:text-cyan-400 cursor-pointer" title="Fit 100%">{Math.round(scale * 100)}%</button>
             <button
               type="button"
               onClick={() => setScale((s) => Math.min(2.25, +(s + 0.15).toFixed(2)))}

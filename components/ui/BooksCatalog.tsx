@@ -78,7 +78,14 @@ export default function BooksCatalog({ books }: { books: CatalogBook[] }) {
 
       {filtered.length === 0 ? (
         <div className="p-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-center text-sm text-[var(--text-muted)]">
-          Qidiruv bo‘yicha kitob topilmadi.
+          Qidiruv bo‘yicha kitob topilmadi.{" "}
+          <Link href="/farma/ai" className="text-cyan-400 font-semibold hover:underline">
+            AI Yordamchidan so‘rash →
+          </Link>{" "}
+          yoki{" "}
+          <Link href="/farma/dori" className="text-emerald-400 font-semibold hover:underline">
+            Dorilar bazasini ko‘rish →
+          </Link>
         </div>
       ) : view === "grid" ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
