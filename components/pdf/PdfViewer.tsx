@@ -1,79 +1,121 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
-import { supabase } from '@/lib/supabase';
+import { createClient } from '@/lib/supabase/client';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
+type ReadPreset = 'day' | 'sepia' | 'night' | 'contrast';
+
+const PRESET_FILTER: Record<ReadPreset, string> = {
+  day: 'none',
+  sepia: 'sepia(0.32) contrast(0.97) brightness(0.96)',
+  night: 'invert(0.88) hue-rotate(180deg) contrast(0.95)',
+  contrast: 'contrast(1.22) saturate(1.1)',
+};
+
+const PRESET_LABELS: Record<ReadPreset, string> = {
+  day: '☀️ Kun',
+  sepia: '📜 Kitob',
+  night: '🌙 Tun',
+  contrast: '◐ Kontrast',
+};
+
 export default function PdfViewer({
   bookId,
-  bookTitle,
+  bookTitle: title,
   initialPage = 1,
 }: {
-  bookId: string;
+  bookId: string | number;
   bookTitle: string;
   initialPage?: number;
 }) {
+  const supabase = createClient();
+  const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
 
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [pageNum, setPageNum] = useState(initialPage);
+  const [pageInput, setPageInput] = useState(String(initialPage));
   const [numPages, setNumPages] = useState(0);
   const [scale, setScale] = useState(1.25);
+  const [preset, setPreset] = useState<ReadPreset>(() => {
+    if (typeof window === 'undefined') return 'day';
+    const saved = window.localStorage.getItem('tb_pdf_preset') as ReadPreset | null;
+    return saved && saved in PRESET_FILTER ? saved : 'day';
+  });
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [watermark, setWatermark] = useState('Tibbiyotbek AI');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
+  // Sahifa o‘zgarganda input va oxirgi o‘qilgan joyni yangilash
   useEffect(() => {
-    const blockKeys = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && ['s', 'p', 'u'].includes(e.key.toLowerCase())) {
-        e.preventDefault();
+    if (numPages > 0) {
+      try {
+        window.localStorage.setItem(
+          `tb_last_page_${bookId}`,
+          JSON.stringify({ page: pageNum, total: numPages, title, updatedAt: Date.now() })
+        );
+      } catch {
+        // ignore
       }
-    };
-    window.addEventListener('keydown', blockKeys);
-    return () => window.removeEventListener('keydown', blockKeys);
-  }, []);
+    }
+  }, [pageNum, numPages, bookId, title]);
 
+  // Presetni saqlash
+  const changePreset = (next: ReadPreset) => {
+    setPreset(next);
+    try {
+      window.localStorage.setItem('tb_pdf_preset', next);
+    } catch {
+      // ignore
+    }
+  };
+
+  // PDF ni yuklash
   useEffect(() => {
     let active = true;
     (async () => {
       try {
+        setLoading(true);
+        setError(null);
         const res = await fetch(`/api/books/${bookId}/signed-url`);
         const json = await res.json();
-        if (!res.ok) {
-          if (active) {
-            setError(json.error || 'Kitobni yuklashda xatolik');
-            setLoading(false);
-          }
-          return;
-        }
-        if (active && json.watermark) setWatermark(json.watermark);
+        if (!active) return;
+        if (!res.ok || !json.url) throw new Error(json.error || 'Xavfsiz havola olinmadi');
+        if (json.watermark) setWatermark(json.watermark);
 
-        if (!res.ok || !json.url) throw new Error(json.error || "Xavfsiz havola olinmadi");
         const loadingTask = pdfjsLib.getDocument({ url: json.url, withCredentials: false });
         const doc = await loadingTask.promise;
         if (!active) return;
         setPdfDoc(doc);
         setNumPages(doc.numPages);
+
+        // URL ?page= > oxirgi o‘qilgan sahifa > initialPage
+        let target = initialPage;
         try {
           const params = new URLSearchParams(window.location.search);
-          const qp = Number(params.get("page"));
+          const qp = Number(params.get('page'));
           if (qp >= 1 && qp <= doc.numPages) {
-            setPageNum(qp);
+            target = qp;
           } else {
-            const raw = window.localStorage.getItem("tb_bookmarks") || "[]";
-            const list = JSON.parse(raw) as { key: string; href?: string }[];
-            const found = Array.isArray(list) ? list.find((b) => b.key === `book-${bookId}`) : undefined;
-            const m = found?.href?.match(/page=(\d+)/);
-            const saved = m ? Number(m[1]) : 0;
-            if (saved >= 1 && saved <= doc.numPages) setPageNum(saved);
+            const rawLast = window.localStorage.getItem(`tb_last_page_${bookId}`);
+            if (rawLast) {
+              const parsed = JSON.parse(rawLast) as { page?: number };
+              if (parsed.page && parsed.page >= 1 && parsed.page <= doc.numPages) {
+                target = parsed.page;
+              }
+            }
           }
         } catch {
           // ignore
         }
+        setPageNum(target);
+        setPageInput(String(target));
         setLoading(false);
       } catch (err) {
         if (active) {
@@ -83,29 +125,27 @@ export default function PdfViewer({
         }
       }
     })();
+
     return () => {
       active = false;
     };
-  }, [bookId]);
+  }, [bookId, initialPage]);
 
+  // Sahifani canvasga chizish
   useEffect(() => {
     if (!pdfDoc || !canvasRef.current) return;
     let active = true;
-
     (async () => {
       try {
         renderTaskRef.current?.cancel();
         const page = await pdfDoc.getPage(pageNum);
         if (!active || !canvasRef.current) return;
-
         const viewport = page.getViewport({ scale });
         const canvas = canvasRef.current;
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
-
         canvas.height = viewport.height;
         canvas.width = viewport.width;
-
         const task = page.render({ canvasContext: ctx, viewport, canvas });
         renderTaskRef.current = task;
         await task.promise;
@@ -113,24 +153,37 @@ export default function PdfViewer({
         // Render bekor qilinganda e'tiborsiz qoldiramiz
       }
     })();
-
     return () => {
       active = false;
       renderTaskRef.current?.cancel();
     };
   }, [pdfDoc, pageNum, scale]);
 
-  const saveBookmark = async () => {
+  const goToPage = useCallback(
+    (p: number) => {
+      if (numPages <= 0) return;
+      const clamped = Math.min(numPages, Math.max(1, Math.round(p)));
+      setPageNum(clamped);
+      setPageInput(String(clamped));
+    },
+    [numPages]
+  );
+
+  const saveBookmark = useCallback(async () => {
     try {
       const key = `book-${bookId}-p${pageNum}`;
-      const raw = window.localStorage.getItem("tb_bookmarks") || "[]";
+      const raw = window.localStorage.getItem('tb_bookmarks') || '[]';
       const list = JSON.parse(raw);
       const next = [
-        { key, title: `Kitob #${bookId} — ${pageNum}-sahifa`, href: `/books/${bookId}?page=${pageNum}` },
+        {
+          key,
+          title: `${title} — ${pageNum}-sahifa`,
+          href: `/books/${bookId}?page=${pageNum}`,
+        },
         ...(Array.isArray(list) ? list.filter((b: { key: string }) => b.key !== key) : []),
       ];
-      window.localStorage.setItem("tb_bookmarks", JSON.stringify(next));
-      window.dispatchEvent(new Event("tb_bookmarks_updated"));
+      window.localStorage.setItem('tb_bookmarks', JSON.stringify(next));
+      window.dispatchEvent(new Event('tb_bookmarks_updated'));
     } catch {
       // ignore storage errors
     }
@@ -140,74 +193,178 @@ export default function PdfViewer({
     try {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) return;
-      await supabase.from("book_bookmarks").upsert(
+      await supabase.from('book_bookmarks').upsert(
         { user_id: auth.user.id, book_id: bookId, page_number: pageNum },
-        { onConflict: "user_id,book_id" }
+        { onConflict: 'user_id,book_id' }
       );
     } catch {
       // ignore backend errors
     }
-  };
+  }, [bookId, pageNum, supabase, title]);
+
+  const toggleFullscreen = useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    if (!document.fullscreenElement) {
+      el.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFs);
+    return () => document.removeEventListener('fullscreenchange', onFs);
+  }, []);
+
+  // Klaviatura boshqaruvi (←/→, +/-, F, B)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') goToPage(pageNum + 1);
+      else if (e.key === 'ArrowLeft') goToPage(pageNum - 1);
+      else if (e.key === '+' || e.key === '=') setScale((s) => Math.min(2.25, +(s + 0.15).toFixed(2)));
+      else if (e.key === '-') setScale((s) => Math.max(0.6, +(s - 0.15).toFixed(2)));
+      else if (e.key.toLowerCase() === 'f') toggleFullscreen();
+      else if (e.key.toLowerCase() === 'b') saveBookmark();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [goToPage, pageNum, saveBookmark, toggleFullscreen]);
+
+  const progress = numPages > 0 ? Math.round((pageNum / numPages) * 100) : 0;
 
   if (loading) {
     return (
-      <div className="p-10 text-center text-sm text-[var(--text-muted)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
-        Kitob xavfsiz kanal orqali yuklanmoqda...
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-12 text-center">
+        <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-cyan-500 border-t-transparent" />
+        <p className="text-sm text-[var(--text-muted)]">Kitob xavfsiz yuklanmoqda…</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="p-8 text-center text-sm text-red-400 rounded-2xl border border-red-500/30 bg-red-500/10">
-        {error}
+      <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-6 text-center">
+        <p className="text-sm text-red-400 font-medium">{error}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-4 px-4 py-2 rounded-xl bg-cyan-600 text-white text-xs font-semibold hover:bg-cyan-500 transition cursor-pointer"
+        >
+          Qayta urinish
+        </button>
       </div>
     );
   }
 
   return (
     <div
-      onContextMenu={(e) => e.preventDefault()}
-      className="select-none rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] overflow-hidden"
+      ref={containerRef}
+      className="pdf-reader-shell rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] overflow-hidden shadow-lg print:hidden"
     >
-      {/* Boshqaruv paneli */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60">
-        <div className="text-sm font-semibold truncate max-w-xs">{bookTitle}</div>
+      {/* Yuqori progress bar */}
+      <div className="h-1 w-full bg-black/10">
+        <div
+          className="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-300"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Zamonaviy asboblar paneli */}
+      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/90 backdrop-blur-md">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-bold text-sm truncate max-w-[180px] sm:max-w-[260px]" title={title}>
+            {title}
+          </span>
+          <span className="hidden sm:inline-block text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 font-semibold">
+            {progress}%
+          </span>
+        </div>
+
+        {/* Sahifa navigatsiyasi */}
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             disabled={pageNum <= 1}
-            onClick={() => setPageNum((p) => Math.max(1, p - 1))}
-            className="px-3 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs disabled:opacity-40 cursor-pointer"
+            onClick={() => goToPage(pageNum - 1)}
+            className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs hover:border-cyan-500/50 disabled:opacity-40 transition cursor-pointer"
+            title="Oldingi sahifa (←)"
           >
-            &larr; Oldingi
+            &larr;
           </button>
-          <span className="text-xs font-mono text-[var(--text-muted)]">
-            {pageNum} / {numPages}
-          </span>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const n = Number(pageInput);
+              if (Number.isFinite(n)) goToPage(n);
+            }}
+            className="flex items-center gap-1"
+          >
+            <input
+              type="number"
+              min={1}
+              max={numPages || 1}
+              value={pageInput}
+              onChange={(e) => setPageInput(e.target.value)}
+              onBlur={() => {
+                const n = Number(pageInput);
+                if (Number.isFinite(n)) goToPage(n);
+                else setPageInput(String(pageNum));
+              }}
+              className="w-14 px-2 py-1 text-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs font-mono focus:outline-none focus:border-cyan-500"
+              aria-label="Sahifa raqami"
+            />
+            <span className="text-xs font-mono text-[var(--text-muted)]">/ {numPages}</span>
+          </form>
           <button
             type="button"
             disabled={pageNum >= numPages}
-            onClick={() => setPageNum((p) => Math.min(numPages, p + 1))}
-            className="px-3 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs disabled:opacity-40 cursor-pointer"
+            onClick={() => goToPage(pageNum + 1)}
+            className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs hover:border-cyan-500/50 disabled:opacity-40 transition cursor-pointer"
+            title="Keyingi sahifa (→)"
           >
-            Keyingi &rarr;
+            &rarr;
           </button>
+        </div>
 
-          <div className="flex items-center gap-1 ml-2">
+        {/* Masshtab, O‘qish rejimi, Fullscreen va Saqlash */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="hidden md:flex items-center rounded-lg border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-surface)]">
+            {(['day', 'sepia', 'night', 'contrast'] as ReadPreset[]).map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => changePreset(p)}
+                className={
+                  'px-2 py-1 rounded-md text-[11px] font-medium transition cursor-pointer ' +
+                  (preset === p
+                    ? 'bg-cyan-600 text-white shadow-sm'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]')
+                }
+              >
+                {PRESET_LABELS[p]}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => setScale((s) => Math.max(0.75, +(s - 0.25).toFixed(2)))}
-              className="px-2 py-1 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs cursor-pointer"
+              onClick={() => setScale((s) => Math.max(0.6, +(s - 0.15).toFixed(2)))}
+              className="px-2 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs cursor-pointer"
+              title="Kichraytirish (-)"
             >
-              -
+              −
             </button>
-            <span className="text-xs w-11 text-center">{Math.round(scale * 100)}%</span>
+            <span className="text-[11px] font-mono w-10 text-center">{Math.round(scale * 100)}%</span>
             <button
               type="button"
-              onClick={() => setScale((s) => Math.min(2.25, +(s + 0.25).toFixed(2)))}
-              className="px-2 py-1 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs cursor-pointer"
+              onClick={() => setScale((s) => Math.min(2.25, +(s + 0.15).toFixed(2)))}
+              className="px-2 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs cursor-pointer"
+              title="Kattalashtirish (+)"
             >
               +
             </button>
@@ -215,8 +372,18 @@ export default function PdfViewer({
 
           <button
             type="button"
+            onClick={toggleFullscreen}
+            className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs hover:border-cyan-500/50 transition cursor-pointer"
+            title="To‘liq ekran (F)"
+          >
+            {isFullscreen ? '⤢ Chiqish' : '⛶'}
+          </button>
+
+          <button
+            type="button"
             onClick={saveBookmark}
-            className="px-3 py-1 rounded-lg bg-cyan-600 text-white text-xs font-medium hover:bg-cyan-500 cursor-pointer"
+            className="px-3 py-1 rounded-lg bg-cyan-600 text-white text-xs font-semibold hover:bg-cyan-500 active:scale-95 transition cursor-pointer"
+            title="Xatcho‘pga saqlash (B)"
           >
             🔖 Saqlash
           </button>
@@ -224,26 +391,51 @@ export default function PdfViewer({
       </div>
 
       {savedNotice && (
-        <div className="px-4 py-1.5 text-xs bg-cyan-500/15 text-cyan-400 text-center">
+        <div className="px-4 py-1.5 text-xs bg-emerald-500/15 text-emerald-400 text-center font-medium transition-all">
           {savedNotice}
         </div>
       )}
 
       {/* Canvas + Dinamik Watermark */}
-      <div className="relative overflow-auto max-h-[78vh] flex justify-center p-4 bg-slate-950/40">
-        <div className="relative inline-block shadow-2xl">
-          <canvas ref={canvasRef} className="block rounded" />
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-around overflow-hidden opacity-20">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="-rotate-24 text-sm md:text-lg font-bold tracking-widest text-cyan-300 whitespace-nowrap"
-              >
-                {watermark}
-              </div>
-            ))}
+      <div
+        className={
+          'relative overflow-auto flex justify-center p-4 transition-colors duration-300 ' +
+          (isFullscreen ? 'max-h-[calc(100vh-110px)]' : 'max-h-[76vh]') +
+          ' ' +
+          (preset === 'night'
+            ? 'bg-zinc-950'
+            : preset === 'sepia'
+              ? 'bg-[#efe6d5]'
+              : 'bg-slate-900/20')
+        }
+      >
+        <div className="relative shadow-2xl rounded-sm overflow-hidden transition-transform duration-200">
+          <canvas
+            ref={canvasRef}
+            style={{ filter: PRESET_FILTER[preset] }}
+            className="block max-w-full h-auto transition-[filter] duration-300"
+          />
+          <div className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden opacity-15">
+            <span className="-rotate-24 text-2xl sm:text-4xl font-black tracking-widest text-cyan-600 whitespace-nowrap">
+              {watermark}
+            </span>
           </div>
         </div>
+      </div>
+
+      {/* Pastki Scrubber slayderi (1 ———●——— N) */}
+      <div className="flex items-center gap-3 px-4 py-2.5 border-t border-[var(--border-subtle)] bg-[var(--bg-card)]/90 backdrop-blur-md">
+        <span className="text-[11px] font-mono text-[var(--text-muted)] w-8 text-right">1</span>
+        <input
+          type="range"
+          min={1}
+          max={numPages || 1}
+          value={pageNum}
+          onChange={(e) => goToPage(Number(e.target.value))}
+          className="flex-1 accent-cyan-500 cursor-pointer"
+          aria-label="Sahifa slayderi"
+        />
+        <span className="text-[11px] font-mono text-[var(--text-muted)] w-10">{numPages}</span>
       </div>
     </div>
   );
