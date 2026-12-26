@@ -208,7 +208,7 @@ export default function PdfViewer({
         const res = await fetch("/api/books/translate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: rawText, lang, mode }),
+          body: JSON.stringify({ text: rawText, lang, mode, bookId, pageNum }),
         });
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Xatolik yuz berdi");

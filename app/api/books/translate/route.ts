@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { createServerSupabase } from '@/lib/supabase/server';
 
 type AiMode = 'translate' | 'explain' | 'quiz' | 'summary' | 'simple' | 'mnemonic' | 'side_effects' | 'terms' | 'mechanism' | 'case' | 'flashcards' | 'professor' | 'interactions' | 'trilingual' | 'cheatsheet';
 
@@ -9,11 +10,28 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'GEMINI_API_KEY sozlanmagan' }, { status: 500 });
     }
 
-    const { text, lang = 'uz', mode = 'translate' } = (await req.json()) as {
+    const { text, lang = 'uz', mode = 'translate', bookId, pageNum } = (await req.json()) as {
+      bookId?: string | number;
+      pageNum?: number;
       text?: string;
       lang?: 'uz' | 'ru';
       mode?: AiMode;
     };
+
+    const supabase = await createServerSupabase();
+    if (bookId && pageNum) {
+      const { data: cached } = await supabase
+        .from('book_translations')
+        .select('content')
+        .eq('book_id', String(bookId))
+        .eq('page_number', Number(pageNum))
+        .eq('lang', lang)
+        .eq('mode', mode)
+        .maybeSingle();
+      if (cached?.content) {
+        return NextResponse.json({ result: cached.content, cached: true });
+      }
+    }
 
     const clean = (text || '').trim().slice(0, 12000);
     if (!clean) {
@@ -67,7 +85,19 @@ export async function POST(req: Request) {
 
     const result =
       data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Natija bo‘sh qaytdi.';
-    return NextResponse.json({ result });
+    if (bookId && pageNum && result) {
+      await supabase.from('book_translations').upsert(
+        {
+          book_id: String(bookId),
+          page_number: Number(pageNum),
+          lang,
+          mode,
+          content: result,
+        },
+        { onConflict: 'book_id,page_number,lang,mode' }
+      );
+    }
+    return NextResponse.json({ result, cached: false });
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Server xatosi';
     return NextResponse.json({ error: msg }, { status: 500 });
