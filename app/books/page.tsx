@@ -1,3 +1,4 @@
+import PharmaTipBanner from '@/components/ui/PharmaTipBanner';
 import ReadingStreakBadge from '@/components/ui/ReadingStreakBadge';
 import BooksCloudSync from '@/components/ui/BooksCloudSync';
 import BooksCommandPalette from '@/components/ui/BooksCommandPalette';
@@ -99,6 +100,7 @@ export default async function BooksPage() {
         </div>
       ) : (
         <><ReadingStreakBadge />
+      <PharmaTipBanner />
       <BooksCloudSync />
       <BooksCommandPalette books={(books || []).map((b: { id: string | number; title: string }) => ({ id: b.id, title: b.title }))} /><BooksCatalog books={books} /></>
       )}
