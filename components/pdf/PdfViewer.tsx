@@ -327,6 +327,11 @@ export default function PdfViewer({
         const task = page.render({ canvasContext: ctx, viewport, canvas });
         renderTaskRef.current = task;
         await task.promise;
+        // Prefetch next & prev pages
+        if (active) {
+          if (pageNum + 1 <= pdfDoc.numPages) pdfDoc.getPage(pageNum + 1).catch(() => {});
+          if (pageNum - 1 >= 1) pdfDoc.getPage(pageNum - 1).catch(() => {});
+        }
       } catch {
         // Render bekor qilinganda e'tiborsiz qoldiramiz
       }
@@ -611,6 +616,21 @@ export default function PdfViewer({
             title="Klaviatura tugmalari (?)"
           >
             ?
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const c = canvasRef.current;
+              if (!c) return;
+              const a = document.createElement("a");
+              a.href = c.toDataURL("image/png");
+              a.download = `${title.toLowerCase().replace(/\s+/g, "-")}-p${pageNum}.png`;
+              a.click();
+            }}
+            className="px-2 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs hover:border-cyan-500/50 transition cursor-pointer"
+            title="Sahifani rasm (PNG) sifatida saqlash"
+          >
+            📸
           </button>
           <button
             type="button"
