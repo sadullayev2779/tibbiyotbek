@@ -64,7 +64,7 @@ export default function PdfViewer({
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [aiPanelOpen, setAiPanelOpen] = useState(false);
-  const [aiLang, setAiLang] = useState<"uz" | "ru">("uz");
+  const [aiLang, setAiLang] = useState<"uz" | "ru" | "en">("uz");
   const [aiMode, setAiMode] = useState<"translate" | "explain" | "quiz" | "summary" | "simple" | "mnemonic" | "side_effects" | "terms" | "mechanism" | "case" | "flashcards" | "professor" | "interactions" | "trilingual" | "cheatsheet">("translate");
   const [aiFont, setAiFont] = useState<"sans" | "serif" | "mono">(() => {
     if (typeof window === "undefined") return "sans";
@@ -195,7 +195,7 @@ export default function PdfViewer({
   const [aiError, setAiError] = useState<string | null>(null);
 
   const runAiOnPage = useCallback(
-    async (mode: "translate" | "explain" | "quiz" | "summary" | "simple" | "mnemonic" | "side_effects" | "terms" | "mechanism" | "case" | "flashcards" | "professor" | "interactions" | "trilingual" | "cheatsheet", lang: "uz" | "ru" = aiLang) => {
+    async (mode: "translate" | "explain" | "quiz" | "summary" | "simple" | "mnemonic" | "side_effects" | "terms" | "mechanism" | "case" | "flashcards" | "professor" | "interactions" | "trilingual" | "cheatsheet", lang: "uz" | "ru" | "en" = aiLang) => {
       if (!pdfDoc) return;
       setAiMode(mode);
       setAiLang(lang);

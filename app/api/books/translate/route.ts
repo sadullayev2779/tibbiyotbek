@@ -14,7 +14,7 @@ export async function POST(req: Request) {
       bookId?: string | number;
       pageNum?: number;
       text?: string;
-      lang?: 'uz' | 'ru';
+      lang?: 'uz' | 'ru' | 'en';
       mode?: AiMode;
     };
 
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const langName =
+    const langName = lang === 'en' ? 'English (clear medical English)' :
       lang === 'ru'
         ? 'русском (только на русском, без вступления на других языках)'
         : 'o‘zbek (faqat lotin yozuvidagi o‘zbek tilida, boshqa tilda kirish so‘zisiz)';
