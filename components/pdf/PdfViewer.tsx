@@ -80,6 +80,7 @@ export default function PdfViewer({
   const [rulerOn, setRulerOn] = useState(false);
   const [rulerY, setRulerY] = useState(200);
   const [dataSaver, setDataSaver] = useState(false);
+  const touchStartX = useRef<number | null>(null);
 
   const stopAloud = useCallback(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -633,6 +634,19 @@ export default function PdfViewer({
         }
       >
         <div
+          onTouchStart={(e) => {
+            touchStartX.current = e.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(e) => {
+            if (touchStartX.current === null) return;
+            const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+            const diff = endX - touchStartX.current;
+            touchStartX.current = null;
+            if (Math.abs(diff) > 60) {
+              if (diff < 0) goToPage(pageNum + 1);
+              else goToPage(pageNum - 1);
+            }
+          }}
           onMouseMove={(e) => {
             if (!rulerOn) return;
             const rect = e.currentTarget.getBoundingClientRect();
