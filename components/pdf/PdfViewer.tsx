@@ -80,6 +80,16 @@ export default function PdfViewer({
   const [rulerOn, setRulerOn] = useState(false);
   const [rulerY, setRulerY] = useState(200);
   const [dataSaver, setDataSaver] = useState(false);
+  const [autoScroll, setAutoScroll] = useState(false);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!autoScroll) return;
+    const id = window.setInterval(() => {
+      scrollAreaRef.current?.scrollBy({ top: 1, behavior: "auto" });
+    }, 45);
+    return () => window.clearInterval(id);
+  }, [autoScroll]);
   const touchStartX = useRef<number | null>(null);
 
   const stopAloud = useCallback(() => {
@@ -545,6 +555,14 @@ export default function PdfViewer({
           </button>
           <button
             type="button"
+            onClick={() => setAutoScroll((v) => !v)}
+            className={"px-2 py-1 rounded-lg border text-xs transition cursor-pointer " + (autoScroll ? "border-cyan-500 bg-cyan-500/15 text-cyan-400" : "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-cyan-500/50")}
+            title="Avtomatik pastga aylantirish (Auto-scroll)"
+          >
+            {autoScroll ? "⏸" : "⏬"}
+          </button>
+          <button
+            type="button"
             onClick={toggleFullscreen}
             className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs hover:border-cyan-500/50 transition cursor-pointer"
             title="To‘liq ekran (F)"
@@ -622,6 +640,15 @@ export default function PdfViewer({
       {/* Canvas + Yonma-yon AI Tarjima paneli */}
       <div className={aiPanelOpen ? "grid grid-cols-1 lg:grid-cols-2" : "block"}>
       <div
+        ref={scrollAreaRef}
+        onWheel={(e) => {
+          if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            setScale((sc) =>
+              Math.min(2.25, Math.max(0.6, +(sc + (e.deltaY < 0 ? 0.1 : -0.1)).toFixed(2)))
+            );
+          }
+        }}
         className={
           'relative overflow-auto flex justify-center p-4 transition-colors duration-300 ' +
           (isFullscreen ? 'max-h-[calc(100vh-110px)]' : 'max-h-[76vh]') +
