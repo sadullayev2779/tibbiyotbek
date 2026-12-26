@@ -1,4 +1,5 @@
 'use client';
+import FocusAmbience from '@/components/pdf/FocusAmbience';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
@@ -782,6 +783,7 @@ export default function PdfViewer({
       </div>
 
       <QuickPharmaDock />
+      <FocusAmbience />
       <StudyToolsBar onReadAloud={readAloud} onStopAloud={stopAloud} isSpeaking={isSpeaking} />
       <PageStatusBar key={`status-${bookId}-${pageNum}`} bookId={bookId} pageNum={pageNum} />
       <SearchInBook pdfDoc={pdfDoc} bookId={bookId} onJump={goToPage} />
