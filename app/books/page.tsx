@@ -1,3 +1,4 @@
+import BooksCloudSync from '@/components/ui/BooksCloudSync';
 import BooksCommandPalette from '@/components/ui/BooksCommandPalette';
 import Link from 'next/link';
 import AppShell from '@/components/layout/AppShell';
@@ -96,7 +97,8 @@ export default async function BooksPage() {
           Hozircha kutubxonaga kitob yuklanmagan. Admin panel orqali qo‘shishingiz mumkin.
         </div>
       ) : (
-        <><BooksCommandPalette books={(books || []).map((b: { id: string | number; title: string }) => ({ id: b.id, title: b.title }))} /><BooksCatalog books={books} /></>
+        <><BooksCloudSync />
+      <BooksCommandPalette books={(books || []).map((b: { id: string | number; title: string }) => ({ id: b.id, title: b.title }))} /><BooksCatalog books={books} /></>
       )}
 
       <BookmarksList />
