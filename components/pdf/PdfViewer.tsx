@@ -85,6 +85,7 @@ export default function PdfViewer({
   const [autoScroll, setAutoScroll] = useState(false);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [flagsOpen, setFlagsOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -629,6 +630,14 @@ export default function PdfViewer({
           </button>
           <button
             type="button"
+            onClick={() => setQrOpen((v) => !v)}
+            className={"px-2.5 py-1 rounded-lg border text-xs transition cursor-pointer " + (qrOpen ? "border-cyan-500 bg-cyan-500/15 text-cyan-400" : "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-cyan-500/50")}
+            title="Telefon orqali ochish (QR kod)"
+          >
+            QR
+          </button>
+          <button
+            type="button"
             onClick={saveBookmark}
             className="px-3 py-1 rounded-lg bg-cyan-600 text-white text-xs font-semibold hover:bg-cyan-500 active:scale-95 transition cursor-pointer"
             title="Xatcho‘pga saqlash (B)"
@@ -641,6 +650,25 @@ export default function PdfViewer({
       <StudyToolsBar onReadAloud={readAloud} onStopAloud={stopAloud} isSpeaking={isSpeaking} />
       <PageStatusBar key={`status-${bookId}-${pageNum}`} bookId={bookId} pageNum={pageNum} />
       <SearchInBook pdfDoc={pdfDoc} bookId={bookId} onJump={goToPage} />
+
+      {qrOpen && (
+        <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 flex flex-wrap items-center justify-center gap-4 text-xs">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(
+              typeof window !== "undefined" ? `${window.location.origin}/books/${bookId}?page=${pageNum}` : `/books/${bookId}?page=${pageNum}`
+            )}`}
+            alt="QR kod"
+            width={120}
+            height={120}
+            className="rounded-lg bg-white p-1.5 border border-[var(--border-subtle)]"
+          />
+          <div className="max-w-xs text-[var(--text-muted)]">
+            <p className="font-bold text-[var(--text-main)] mb-1">📱 Telefondan tez ochish</p>
+            <p>Ushbu QR kodni skanerlang — to‘g‘ridan-to‘g‘ri {pageNum}-sahifa ochiladi.</p>
+          </div>
+        </div>
+      )}
 
       {showShortcuts && (
         <div className="px-4 py-2 text-[11px] bg-cyan-500/10 border-b border-cyan-500/20 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[var(--text-muted)]">
