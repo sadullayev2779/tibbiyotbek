@@ -42,6 +42,7 @@ export default function PdfViewer({
   const supabase = createClient();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const drawCanvasRef = useRef<HTMLCanvasElement>(null);
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
 
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
@@ -91,6 +92,9 @@ export default function PdfViewer({
   const [bionicOn, setBionicOn] = useState(false);
   const [aiLineHeight, setAiLineHeight] = useState<1.5 | 1.8 | 2.1>(1.8);
   const [gridJumpOpen, setGridJumpOpen] = useState(false);
+  const [drawMode, setDrawMode] = useState(false);
+  const [drawColor, setDrawColor] = useState("rgba(250, 204, 21, 0.45)");
+  const isDrawingRef = useRef(false);
   const [isOffline, setIsOffline] = useState(false);
 
   useEffect(() => {
@@ -316,6 +320,10 @@ export default function PdfViewer({
         if (!ctx) return;
         canvas.height = viewport.height;
         canvas.width = viewport.width;
+        if (drawCanvasRef.current) {
+          drawCanvasRef.current.width = viewport.width;
+          drawCanvasRef.current.height = viewport.height;
+        }
         const task = page.render({ canvasContext: ctx, viewport, canvas });
         renderTaskRef.current = task;
         await task.promise;
@@ -606,6 +614,33 @@ export default function PdfViewer({
           </button>
           <button
             type="button"
+            onClick={() => setDrawMode((v) => !v)}
+            className={"px-2 py-1 rounded-lg border text-xs transition cursor-pointer " + (drawMode ? "border-yellow-400 bg-yellow-400/20 text-yellow-300" : "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-cyan-500/50")}
+            title="Chizish / Marker (Draw)"
+          >
+            🖍
+          </button>
+          {drawMode && (
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={() => setDrawColor("rgba(250, 204, 21, 0.45)")} className="w-4 h-4 rounded-full bg-yellow-400 border border-white/40 cursor-pointer" title="Sariq marker" />
+              <button type="button" onClick={() => setDrawColor("rgba(52, 211, 153, 0.45)")} className="w-4 h-4 rounded-full bg-emerald-400 border border-white/40 cursor-pointer" title="Yashil marker" />
+              <button type="button" onClick={() => setDrawColor("rgba(248, 113, 113, 0.45)")} className="w-4 h-4 rounded-full bg-rose-400 border border-white/40 cursor-pointer" title="Qizil marker" />
+              <button
+                type="button"
+                onClick={() => {
+                  const dc = drawCanvasRef.current;
+                  const ctx = dc?.getContext("2d");
+                  if (dc && ctx) ctx.clearRect(0, 0, dc.width, dc.height);
+                }}
+                className="px-1.5 py-0.5 rounded border border-red-500/30 text-red-400 text-[10px] cursor-pointer"
+                title="Tozalash"
+              >
+                Toza
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
             onClick={() => setRulerOn((v) => !v)}
             className={"px-2 py-1 rounded-lg border text-xs transition cursor-pointer " + (rulerOn ? "border-amber-500 bg-amber-500/15 text-amber-400" : "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-cyan-500/50")}
             title="Fokus chizig‘i (Reading Ruler)"
@@ -860,6 +895,36 @@ export default function PdfViewer({
             ref={canvasRef}
             style={{ filter: `${PRESET_FILTER[preset] === 'none' ? '' : PRESET_FILTER[preset] + ' '}brightness(${brightness}%)` }}
             className="block max-w-full h-auto transition-[filter] duration-300"
+          />
+          <canvas
+            ref={drawCanvasRef}
+            onPointerDown={(e) => {
+              if (!drawMode || !drawCanvasRef.current) return;
+              const rect = drawCanvasRef.current.getBoundingClientRect();
+              const sx = drawCanvasRef.current.width / rect.width;
+              const sy = drawCanvasRef.current.height / rect.height;
+              const ctx = drawCanvasRef.current.getContext("2d");
+              if (!ctx) return;
+              isDrawingRef.current = true;
+              ctx.strokeStyle = drawColor;
+              ctx.lineWidth = 14;
+              ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.moveTo((e.clientX - rect.left) * sx, (e.clientY - rect.top) * sy);
+            }}
+            onPointerMove={(e) => {
+              if (!drawMode || !isDrawingRef.current || !drawCanvasRef.current) return;
+              const rect = drawCanvasRef.current.getBoundingClientRect();
+              const sx = drawCanvasRef.current.width / rect.width;
+              const sy = drawCanvasRef.current.height / rect.height;
+              const ctx = drawCanvasRef.current.getContext("2d");
+              if (!ctx) return;
+              ctx.lineTo((e.clientX - rect.left) * sx, (e.clientY - rect.top) * sy);
+              ctx.stroke();
+            }}
+            onPointerUp={() => { isDrawingRef.current = false; }}
+            onPointerLeave={() => { isDrawingRef.current = false; }}
+            className={"absolute inset-0 w-full h-full " + (drawMode ? "cursor-crosshair pointer-events-auto" : "pointer-events-none")}
           />
           {rulerOn && (
             <div
