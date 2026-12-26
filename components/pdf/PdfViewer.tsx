@@ -86,6 +86,15 @@ export default function PdfViewer({
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [flagsOpen, setFlagsOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [sessionGoal, setSessionGoal] = useState(() => {
+    if (typeof window === "undefined") return "";
+    try {
+      return window.localStorage.getItem(`tb_session_goal_${bookId}`) || "";
+    } catch {
+      return "";
+    }
+  });
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -638,6 +647,14 @@ export default function PdfViewer({
           </button>
           <button
             type="button"
+            onClick={() => setInfoOpen((v) => !v)}
+            className={"px-2.5 py-1 rounded-lg border text-xs font-bold transition cursor-pointer " + (infoOpen ? "border-cyan-500 bg-cyan-500/15 text-cyan-400" : "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-cyan-500/50")}
+            title="Kitob haqida va sessiya maqsadi"
+          >
+            i
+          </button>
+          <button
+            type="button"
             onClick={saveBookmark}
             className="px-3 py-1 rounded-lg bg-cyan-600 text-white text-xs font-semibold hover:bg-cyan-500 active:scale-95 transition cursor-pointer"
             title="Xatcho‘pga saqlash (B)"
@@ -650,6 +667,31 @@ export default function PdfViewer({
       <StudyToolsBar onReadAloud={readAloud} onStopAloud={stopAloud} isSpeaking={isSpeaking} />
       <PageStatusBar key={`status-${bookId}-${pageNum}`} bookId={bookId} pageNum={pageNum} />
       <SearchInBook pdfDoc={pdfDoc} bookId={bookId} onJump={goToPage} />
+
+      {infoOpen && (
+        <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 flex flex-wrap items-center justify-between gap-4 text-xs">
+          <div className="space-y-0.5">
+            <p className="font-bold text-[var(--text-main)]">📘 {title}</p>
+            <p className="text-[var(--text-muted)]">
+              Jami: <span className="font-mono">{numPages}</span> sahifa • Progress: <span className="font-mono text-cyan-400">{progress}%</span> • Taxminiy qolgan vaqt: <span className="font-mono">~{Math.max(1, Math.round((numPages - pageNum) * 1.5))} daq</span>
+            </p>
+          </div>
+          <div className="flex items-center gap-2 flex-1 max-w-md">
+            <input
+              type="text"
+              value={sessionGoal}
+              onChange={(e) => {
+                setSessionGoal(e.target.value);
+                try {
+                  window.localStorage.setItem(`tb_session_goal_${bookId}`, e.target.value);
+                } catch {}
+              }}
+              placeholder="🎯 Bugungi maqsad (masalan: 3 ta mexanizmni o‘rganish)"
+              className="flex-1 px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] focus:outline-none focus:border-cyan-500"
+            />
+          </div>
+        </div>
+      )}
 
       {qrOpen && (
         <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 flex flex-wrap items-center justify-center gap-4 text-xs">
