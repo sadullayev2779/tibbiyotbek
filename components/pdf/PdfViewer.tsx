@@ -85,7 +85,7 @@ export default function PdfViewer({
     setIsSpeaking(false);
   }, []);
 
-  const readAloud = useCallback(async () => {
+  const readAloud = useCallback(async (rate = 1) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window) || !pdfDoc) return;
     stopAloud();
     try {
@@ -98,7 +98,7 @@ export default function PdfViewer({
         .trim();
       if (!text) return;
       const utter = new SpeechSynthesisUtterance(text.slice(0, 4000));
-      utter.rate = 1;
+      utter.rate = rate;
       utter.onend = () => setIsSpeaking(false);
       utter.onerror = () => setIsSpeaking(false);
       setIsSpeaking(true);
