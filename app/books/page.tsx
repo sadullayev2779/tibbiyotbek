@@ -4,6 +4,7 @@ import BookmarksList from '@/components/ui/BookmarksList';
 import BooksCatalog, { type CatalogBook } from '@/components/ui/BooksCatalog';
 import ReadingReminder from '@/components/ui/ReadingReminder';
 import ReadingShelves from '@/components/ui/ReadingShelves';
+import ReadingLogPanel from '@/components/ui/ReadingLogPanel';
 import DailyReadingGoal from '@/components/ui/DailyReadingGoal';
 import ReadingStatsStrip from '@/components/ui/ReadingStatsStrip';
 import { createServerSupabase } from '@/lib/supabase/server';
@@ -100,6 +101,7 @@ export default async function BooksPage() {
       <BookmarksList />
       <ReadingReminder />
           <ReadingShelves />
+          <ReadingLogPanel />
     </AppShell>
   );
 }
