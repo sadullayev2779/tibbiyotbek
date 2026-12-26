@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-type AiMode = 'translate' | 'explain' | 'quiz' | 'summary' | 'simple' | 'mnemonic' | 'side_effects' | 'terms' | 'mechanism';
+type AiMode = 'translate' | 'explain' | 'quiz' | 'summary' | 'simple' | 'mnemonic' | 'side_effects' | 'terms' | 'mechanism' | 'case' | 'flashcards' | 'professor';
 
 export async function POST(req: Request) {
   try {
@@ -38,6 +38,9 @@ export async function POST(req: Request) {
       side_effects: `Quyidagi farmakologiya darsligi sahifasidan ${langName} tilida barcha yon ta’sirlar (Side Effects) va qarshi ko‘rsatmalarni (Contraindications) qisqa Markdown jadval shaklida ajratib bering.`,
       terms: `Quyidagi farmakologiya darsligi sahifasida uchragan eng muhim 5–8 ta kalit atamani ${langName} tilida qisqa ta’riflari bilan ro‘yxat qilib bering.`,
       mechanism: `Quyidagi darslik sahifasidagi dori ta’sir mexanizmlarini ${langName} tilida qadam-baqadam (1 → 2 → 3 → Klinik natija) ko‘rinishida sodda sxema qilib yozib bering.`,
+      case: `Quyidagi farmakologiya darsligi sahifasi asosida ${langName} tilida 1 ta qisqa klinik holat (Case Study: bemor yoshi, shikoyati, obyektiv ko‘rsatkichlar) tuzing va oxirida to‘g‘ri davo va izohini bering.`,
+      flashcards: `Quyidagi darslik sahifasidan ${langName} tilida 5 ta Flashcard (Old tomoni: Savol/Atama — Orqa tomoni: Qisqa aniq javob) ko‘rinishida yozib bering.`,
+      professor: `Quyidagi darslik sahifasini ${langName} tilida tibbiyot professori darajasida chuqur molekulyar mexanizmlar, klinik ahamiyat va nozik farqlari bilan tahlil qilib bering.`,
     };
 
     const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
