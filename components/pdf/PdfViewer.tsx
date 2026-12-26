@@ -59,7 +59,7 @@ export default function PdfViewer({
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [aiPanelOpen, setAiPanelOpen] = useState(false);
   const [aiLang, setAiLang] = useState<"uz" | "ru">("uz");
-  const [aiMode, setAiMode] = useState<"translate" | "explain" | "quiz" | "summary" | "simple" | "mnemonic">("translate");
+  const [aiMode, setAiMode] = useState<"translate" | "explain" | "quiz" | "summary" | "simple" | "mnemonic" | "side_effects" | "terms" | "mechanism">("translate");
   const [aiFont, setAiFont] = useState<"sans" | "serif" | "mono">(() => {
     if (typeof window === "undefined") return "sans";
     const f = window.localStorage.getItem("tb_ai_font") as "sans" | "serif" | "mono" | null;
@@ -121,7 +121,7 @@ export default function PdfViewer({
   const [aiError, setAiError] = useState<string | null>(null);
 
   const runAiOnPage = useCallback(
-    async (mode: "translate" | "explain" | "quiz" | "summary" | "simple" | "mnemonic", lang: "uz" | "ru" = aiLang) => {
+    async (mode: "translate" | "explain" | "quiz" | "summary" | "simple" | "mnemonic" | "side_effects" | "terms" | "mechanism", lang: "uz" | "ru" = aiLang) => {
       if (!pdfDoc) return;
       setAiMode(mode);
       setAiLang(lang);
@@ -602,7 +602,7 @@ export default function PdfViewer({
         <aside className="border-t lg:border-t-0 lg:border-l border-[var(--border-subtle)] bg-[var(--bg-card)] flex flex-col max-h-[76vh]">
           <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border-subtle)]">
             <div className="flex items-center gap-2 text-xs font-bold">
-              <span>{aiMode === "translate" ? "🌐 Sahifa tarjimasi" : aiMode === "quiz" ? "🧠 AI Test (5 savol)" : aiMode === "summary" ? "📋 Konspekt" : aiMode === "simple" ? "🧒 Sodda izoh" : aiMode === "mnemonic" ? "💡 Mnemonika" : "✨ AI Izoh"}</span>
+              <span>{aiMode === "translate" ? "🌐 Sahifa tarjimasi" : aiMode === "quiz" ? "🧠 AI Test (5 savol)" : aiMode === "summary" ? "📋 Konspekt" : aiMode === "simple" ? "🧒 Sodda izoh" : aiMode === "mnemonic" ? "💡 Mnemonika" : aiMode === "side_effects" ? "⚠️ Yon ta’sir" : aiMode === "terms" ? "🔑 Terminlar" : aiMode === "mechanism" ? "🔄 Mexanizm" : "✨ AI Izoh"}</span>
               <span className="text-[var(--text-muted)]">({pageNum}-sahifa)</span>
             </div>
             <div className="flex items-center gap-1.5">
@@ -634,6 +634,9 @@ export default function PdfViewer({
               <button type="button" onClick={() => runAiOnPage("summary")} className="px-2 py-0.5 rounded border border-cyan-500/40 text-cyan-400 hover:bg-cyan-500/10 cursor-pointer">📋 Konspekt</button>
               <button type="button" onClick={() => runAiOnPage("simple")} className="px-2 py-0.5 rounded border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 cursor-pointer">🧒 Sodda</button>
               <button type="button" onClick={() => runAiOnPage("mnemonic")} className="px-2 py-0.5 rounded border border-amber-500/40 text-amber-400 hover:bg-amber-500/10 cursor-pointer">💡 Mnemonika</button>
+              <button type="button" onClick={() => runAiOnPage("side_effects")} className="px-2 py-0.5 rounded border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 cursor-pointer">⚠️ Yon ta’sir</button>
+              <button type="button" onClick={() => runAiOnPage("terms")} className="px-2 py-0.5 rounded border border-violet-500/40 text-violet-400 hover:bg-violet-500/10 cursor-pointer">🔑 Terminlar</button>
+              <button type="button" onClick={() => runAiOnPage("mechanism")} className="px-2 py-0.5 rounded border border-sky-500/40 text-sky-400 hover:bg-sky-500/10 cursor-pointer">🔄 Mexanizm</button>
             </div>
             <div className="flex items-center gap-1">
               <span className="text-[var(--text-muted)] mr-1">Shrift:</span>

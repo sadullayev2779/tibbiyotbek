@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-type AiMode = 'translate' | 'explain' | 'quiz' | 'summary' | 'simple' | 'mnemonic';
+type AiMode = 'translate' | 'explain' | 'quiz' | 'summary' | 'simple' | 'mnemonic' | 'side_effects' | 'terms' | 'mechanism';
 
 export async function POST(req: Request) {
   try {
@@ -35,6 +35,9 @@ export async function POST(req: Request) {
       summary: `Quyidagi farmakologiya darsligi sahifasidan ${langName} tilida eng muhim 5–7 ta punktli qisqa konspekt (Cheatsheet) tuzing.`,
       simple: `Quyidagi murakkab farmakologik matnni ${langName} tilida 5 yoshli bolaga tushuntirgandek juda sodda, qiziqarli hayotiy o‘xshatishlar bilan tushuntirib bering.`,
       mnemonic: `Quyidagi darslik sahifasidagi dori nomlari, guruhlari yoki mexanizmlarini eslab qolish uchun ${langName} tilida qisqa mnemonika, qofiya va assotsiatsiyalar tuzib bering.`,
+      side_effects: `Quyidagi farmakologiya darsligi sahifasidan ${langName} tilida barcha yon ta’sirlar (Side Effects) va qarshi ko‘rsatmalarni (Contraindications) qisqa Markdown jadval shaklida ajratib bering.`,
+      terms: `Quyidagi farmakologiya darsligi sahifasida uchragan eng muhim 5–8 ta kalit atamani ${langName} tilida qisqa ta’riflari bilan ro‘yxat qilib bering.`,
+      mechanism: `Quyidagi darslik sahifasidagi dori ta’sir mexanizmlarini ${langName} tilida qadam-baqadam (1 → 2 → 3 → Klinik natija) ko‘rinishida sodda sxema qilib yozib bering.`,
     };
 
     const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
