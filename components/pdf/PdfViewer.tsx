@@ -77,6 +77,9 @@ export default function PdfViewer({
   const [brightness, setBrightness] = useState(100);
   const [aiRating, setAiRating] = useState<"" | "up" | "down">("");
   const [shareCopied, setShareCopied] = useState(false);
+  const [rulerOn, setRulerOn] = useState(false);
+  const [rulerY, setRulerY] = useState(200);
+  const [dataSaver, setDataSaver] = useState(false);
 
   const stopAloud = useCallback(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -518,6 +521,29 @@ export default function PdfViewer({
           </button>
           <button
             type="button"
+            onClick={() => setRulerOn((v) => !v)}
+            className={"px-2 py-1 rounded-lg border text-xs transition cursor-pointer " + (rulerOn ? "border-amber-500 bg-amber-500/15 text-amber-400" : "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-cyan-500/50")}
+            title="Fokus chizig‘i (Reading Ruler)"
+          >
+            📏
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDataSaver((v) => {
+                const next = !v;
+                if (next) setScale(0.95);
+                else setScale(1.25);
+                return next;
+              });
+            }}
+            className={"px-2 py-1 rounded-lg border text-xs transition cursor-pointer " + (dataSaver ? "border-emerald-500 bg-emerald-500/15 text-emerald-400" : "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-cyan-500/50")}
+            title="Kam internet rejimi (Data Saver)"
+          >
+            ⚡
+          </button>
+          <button
+            type="button"
             onClick={toggleFullscreen}
             className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs hover:border-cyan-500/50 transition cursor-pointer"
             title="To‘liq ekran (F)"
@@ -606,12 +632,25 @@ export default function PdfViewer({
               : 'bg-slate-900/20')
         }
       >
-        <div className="relative shadow-2xl rounded-sm overflow-hidden transition-transform duration-200">
+        <div
+          onMouseMove={(e) => {
+            if (!rulerOn) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            setRulerY(e.clientY - rect.top);
+          }}
+          className="relative shadow-2xl rounded-sm overflow-hidden transition-transform duration-200"
+        >
           <canvas
             ref={canvasRef}
             style={{ filter: `${PRESET_FILTER[preset] === 'none' ? '' : PRESET_FILTER[preset] + ' '}brightness(${brightness}%)` }}
             className="block max-w-full h-auto transition-[filter] duration-300"
           />
+          {rulerOn && (
+            <div
+              className="pointer-events-none absolute left-0 right-0 h-8 bg-amber-300/20 border-y border-amber-400/50 transition-all duration-75"
+              style={{ top: `${Math.max(0, rulerY - 16)}px` }}
+            />
+          )}
           <div className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden opacity-15">
             <span className="-rotate-24 text-2xl sm:text-4xl font-black tracking-widest text-cyan-600 whitespace-nowrap">
               {watermark}
