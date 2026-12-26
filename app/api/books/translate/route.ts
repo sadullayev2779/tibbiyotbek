@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-type AiMode = 'translate' | 'explain' | 'quiz' | 'summary' | 'simple' | 'mnemonic' | 'side_effects' | 'terms' | 'mechanism' | 'case' | 'flashcards' | 'professor';
+type AiMode = 'translate' | 'explain' | 'quiz' | 'summary' | 'simple' | 'mnemonic' | 'side_effects' | 'terms' | 'mechanism' | 'case' | 'flashcards' | 'professor' | 'interactions' | 'trilingual' | 'cheatsheet';
 
 export async function POST(req: Request) {
   try {
@@ -41,6 +41,9 @@ export async function POST(req: Request) {
       case: `Quyidagi farmakologiya darsligi sahifasi asosida ${langName} tilida 1 ta qisqa klinik holat (Case Study: bemor yoshi, shikoyati, obyektiv ko‘rsatkichlar) tuzing va oxirida to‘g‘ri davo va izohini bering.`,
       flashcards: `Quyidagi darslik sahifasidan ${langName} tilida 5 ta Flashcard (Old tomoni: Savol/Atama — Orqa tomoni: Qisqa aniq javob) ko‘rinishida yozib bering.`,
       professor: `Quyidagi darslik sahifasini ${langName} tilida tibbiyot professori darajasida chuqur molekulyar mexanizmlar, klinik ahamiyat va nozik farqlari bilan tahlil qilib bering.`,
+      interactions: `Quyidagi farmakologiya sahifasida tilga olingan dorilar o‘rtasidagi muhim dori-dori ta’sirlashuvlarini (Drug Interactions) ${langName} tilida jadval ko‘rinishida yozib bering.`,
+      trilingual: `Quyidagi sahifadagi eng muhim 10 ta tibbiy terminni Markdown jadvalida 3 ta ustunda bering: Inglizcha | O‘zbekcha | Ruscha.`,
+      cheatsheet: `Quyidagi sahifadan imtihondan oldin 1 daqiqada ko‘z yugurtirib chiqish uchun ${langName} tilida ixcham Cheatsheet (Dori guruhi, Mexanizm, Qo‘llanilishi, Muhim eslatma) tuzib bering.`,
     };
 
     const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
