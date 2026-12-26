@@ -70,6 +70,8 @@ export default function PdfViewer({
   });
   const [copied, setCopied] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [pageHistory, setPageHistory] = useState<number[]>([]);
+  const [showShortcuts, setShowShortcuts] = useState(false);
 
   const stopAloud = useCallback(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -262,10 +264,13 @@ export default function PdfViewer({
     (p: number) => {
       if (numPages <= 0) return;
       const clamped = Math.min(numPages, Math.max(1, Math.round(p)));
+      if (clamped !== pageNum) {
+        setPageHistory((h) => [pageNum, ...h].slice(0, 15));
+      }
       setPageNum(clamped);
       setPageInput(String(clamped));
     },
-    [numPages]
+    [numPages, pageNum]
   );
 
   const saveBookmark = useCallback(async () => {
@@ -385,6 +390,21 @@ export default function PdfViewer({
 
         {/* Sahifa navigatsiyasi */}
         <div className="flex items-center gap-1.5">
+          {pageHistory.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const [prev, ...rest] = pageHistory;
+                setPageHistory(rest);
+                setPageNum(prev);
+                setPageInput(String(prev));
+              }}
+              className="px-2 py-1 rounded-lg bg-[var(--bg-surface)] border border-amber-500/40 text-amber-400 text-xs hover:bg-amber-500/10 transition cursor-pointer"
+              title="Avvalgi ko‘rilgan sahifaga qaytish"
+            >
+              ↩
+            </button>
+          )}
           <button
             type="button"
             disabled={pageNum <= 1}
@@ -479,6 +499,14 @@ export default function PdfViewer({
           </button>
           <button
             type="button"
+            onClick={() => setShowShortcuts((v) => !v)}
+            className="hidden sm:inline-block px-2 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-bold hover:border-cyan-500/50 transition cursor-pointer"
+            title="Klaviatura tugmalari (?)"
+          >
+            ?
+          </button>
+          <button
+            type="button"
             onClick={toggleFullscreen}
             className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs hover:border-cyan-500/50 transition cursor-pointer"
             title="To‘liq ekran (F)"
@@ -522,6 +550,15 @@ export default function PdfViewer({
       </div>
 
       <StudyToolsBar onReadAloud={readAloud} onStopAloud={stopAloud} isSpeaking={isSpeaking} />
+
+      {showShortcuts && (
+        <div className="px-4 py-2 text-[11px] bg-cyan-500/10 border-b border-cyan-500/20 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[var(--text-muted)]">
+          <span><kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] font-mono">← / →</kbd> Varaqlash</span>
+          <span><kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] font-mono">+ / −</kbd> Masshtab</span>
+          <span><kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] font-mono">F</kbd> To‘liq ekran</span>
+          <span><kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] font-mono">B</kbd> Saqlash</span>
+        </div>
+      )}
 
       {savedNotice && (
         <div className="px-4 py-1.5 text-xs bg-emerald-500/15 text-emerald-400 text-center font-medium transition-all">
