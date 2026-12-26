@@ -5,6 +5,7 @@ import BooksCatalog, { type CatalogBook } from '@/components/ui/BooksCatalog';
 import ReadingReminder from '@/components/ui/ReadingReminder';
 import ReadingShelves from '@/components/ui/ReadingShelves';
 import DailyReadingGoal from '@/components/ui/DailyReadingGoal';
+import ReadingStatsStrip from '@/components/ui/ReadingStatsStrip';
 import { createServerSupabase } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -55,6 +56,7 @@ export default async function BooksPage() {
         </p>
       </div>
 
+      <ReadingStatsStrip />
       <DailyReadingGoal />
 
       {bookBookmarks.length > 0 && (
