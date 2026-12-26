@@ -89,6 +89,7 @@ export default function PdfViewer({
   const [qrOpen, setQrOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [bionicOn, setBionicOn] = useState(false);
+  const [aiLineHeight, setAiLineHeight] = useState<1.5 | 1.8 | 2.1>(1.8);
   const [gridJumpOpen, setGridJumpOpen] = useState(false);
   const [sessionGoal, setSessionGoal] = useState(() => {
     if (typeof window === "undefined") return "";
@@ -896,6 +897,7 @@ export default function PdfViewer({
               ))}
             </div>
             <div className="flex items-center gap-1">
+              <select value={aiLineHeight} onChange={(e) => setAiLineHeight(Number(e.target.value) as 1.5 | 1.8 | 2.1)} className="px-1.5 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-card)]" aria-label="Qator oralig‘i"><option value={1.5}>1.5×</option><option value={1.8}>1.8×</option><option value={2.1}>2.1×</option></select>
               <button type="button" onClick={() => setBionicOn((v) => !v)} className={"px-2 py-0.5 rounded border cursor-pointer " + (bionicOn ? "border-cyan-500 bg-cyan-600 text-white font-semibold" : "border-[var(--border-subtle)]")} title="Tez o‘qish rejimi">Bionic</button>
               <button type="button" onClick={() => changeAiFontSize(-1)} className="px-1.5 py-0.5 rounded border border-[var(--border-subtle)] cursor-pointer">A−</button>
               <span className="w-8 text-center font-mono">{aiFontSize}</span>
@@ -916,7 +918,7 @@ export default function PdfViewer({
           </div>
           <div
             className={"p-4 overflow-auto leading-relaxed flex-1 " + (aiFont === "serif" ? "font-serif" : aiFont === "mono" ? "font-mono" : "font-sans")}
-            style={{ fontSize: `${aiFontSize}px`, letterSpacing: bionicOn ? "0.02em" : undefined, fontWeight: bionicOn ? 500 : undefined }}
+            style={{ fontSize: `${aiFontSize}px`, letterSpacing: bionicOn ? "0.02em" : undefined, fontWeight: bionicOn ? 500 : undefined, lineHeight: aiLineHeight }}
           >
             {aiLoading && <p className="text-[var(--text-muted)] animate-pulse">AI ishlamoqda…</p>}
             {aiError && <p className="text-red-400">{aiError}</p>}
