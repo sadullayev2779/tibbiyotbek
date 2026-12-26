@@ -51,6 +51,47 @@ export default function PdfViewer({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
+  const [aiLang, setAiLang] = useState<"uz" | "ru">("uz");
+  const [aiMode, setAiMode] = useState<"translate" | "explain">("translate");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiText, setAiText] = useState("");
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  const runAiOnPage = useCallback(
+    async (mode: "translate" | "explain", lang: "uz" | "ru" = aiLang) => {
+      if (!pdfDoc) return;
+      setAiMode(mode);
+      setAiLang(lang);
+      setAiPanelOpen(true);
+      setAiLoading(true);
+      setAiError(null);
+      setAiText("");
+      try {
+        const page = await pdfDoc.getPage(pageNum);
+        const content = await page.getTextContent();
+        const rawText = content.items
+          .map((item) => ("str" in item ? item.str : ""))
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        const res = await fetch("/api/books/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: rawText, lang, mode }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || "Xatolik yuz berdi");
+        setAiText(json.result || "");
+      } catch (err) {
+        setAiError(err instanceof Error ? err.message : "AI bilan bog‘lanishda xato");
+      } finally {
+        setAiLoading(false);
+      }
+    },
+    [aiLang, pageNum, pdfDoc]
+  );
 
   // Sahifa o‘zgarganda input va oxirgi o‘qilgan joyni yangilash
   useEffect(() => {
@@ -381,6 +422,22 @@ export default function PdfViewer({
 
           <button
             type="button"
+            onClick={() => runAiOnPage("translate")}
+            className="px-2.5 py-1 rounded-lg bg-emerald-600/90 text-white text-xs font-semibold hover:bg-emerald-500 active:scale-95 transition cursor-pointer"
+            title="Ochiq sahifani tarjima qilish"
+          >
+            🌐 Tarjima
+          </button>
+          <button
+            type="button"
+            onClick={() => runAiOnPage("explain")}
+            className="px-2.5 py-1 rounded-lg bg-violet-600/90 text-white text-xs font-semibold hover:bg-violet-500 active:scale-95 transition cursor-pointer"
+            title="Ochiq sahifani AI bilan tushuntirish"
+          >
+            ✨ Izoh
+          </button>
+          <button
+            type="button"
             onClick={saveBookmark}
             className="px-3 py-1 rounded-lg bg-cyan-600 text-white text-xs font-semibold hover:bg-cyan-500 active:scale-95 transition cursor-pointer"
             title="Xatcho‘pga saqlash (B)"
@@ -396,7 +453,8 @@ export default function PdfViewer({
         </div>
       )}
 
-      {/* Canvas + Dinamik Watermark */}
+      {/* Canvas + Yonma-yon AI Tarjima paneli */}
+      <div className={aiPanelOpen ? "grid grid-cols-1 lg:grid-cols-2" : "block"}>
       <div
         className={
           'relative overflow-auto flex justify-center p-4 transition-colors duration-300 ' +
@@ -421,6 +479,46 @@ export default function PdfViewer({
             </span>
           </div>
         </div>
+      </div>
+
+      {aiPanelOpen && (
+        <aside className="border-t lg:border-t-0 lg:border-l border-[var(--border-subtle)] bg-[var(--bg-card)] flex flex-col max-h-[76vh]">
+          <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border-subtle)]">
+            <div className="flex items-center gap-2 text-xs font-bold">
+              <span>{aiMode === "translate" ? "🌐 Sahifa tarjimasi" : "✨ AI Izoh"}</span>
+              <span className="text-[var(--text-muted)]">({pageNum}-sahifa)</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => runAiOnPage(aiMode, "uz")}
+                className={"px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer " + (aiLang === "uz" ? "bg-cyan-600 text-white" : "border border-[var(--border-subtle)]")}
+              >
+                UZ
+              </button>
+              <button
+                type="button"
+                onClick={() => runAiOnPage(aiMode, "ru")}
+                className={"px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer " + (aiLang === "ru" ? "bg-cyan-600 text-white" : "border border-[var(--border-subtle)]")}
+              >
+                RU
+              </button>
+              <button
+                type="button"
+                onClick={() => setAiPanelOpen(false)}
+                className="ml-1 px-2 py-0.5 rounded border border-[var(--border-subtle)] text-xs hover:bg-white/10 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+          <div className="p-4 overflow-auto text-sm leading-relaxed whitespace-pre-wrap flex-1">
+            {aiLoading && <p className="text-[var(--text-muted)] animate-pulse">AI ishlamoqda…</p>}
+            {aiError && <p className="text-red-400">{aiError}</p>}
+            {!aiLoading && !aiError && aiText}
+          </div>
+        </aside>
+      )}
       </div>
 
       {/* Pastki Scrubber slayderi (1 ———●——— N) */}
