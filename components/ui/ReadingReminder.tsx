@@ -64,6 +64,34 @@ export default function ReadingReminder() {
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, enabled: !it.enabled } : it)));
   };
 
+  const exportIcs = (it: ReminderItem) => {
+    const [hh, mm] = it.time.split(":");
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const dayStr = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+    const dtStart = `${dayStr}T${hh || "20"}${mm || "00"}00`;
+    const dtEnd = `${dayStr}T${pad((Number(hh || 20) + 1) % 24)}${mm || "00"}00`;
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Tibbiyotbek AI//Reading Reminder//UZ",
+      "BEGIN:VEVENT",
+      `SUMMARY:${it.book} — O\u02bbqish vaqti`,
+      `DTSTART:${dtStart}`,
+      `DTEND:${dtEnd}`,
+      "RRULE:FREQ=DAILY",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${it.book.toLowerCase().replace(/\s+/g, "-")}-eslatma.ics`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const removeItem = (id: string) => {
     setItems((prev) => prev.filter((it) => it.id !== id));
   };
@@ -172,6 +200,14 @@ export default function ReadingReminder() {
                   }
                 >
                   {it.enabled ? "Yoqilgan" : "O‘chiq"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => exportIcs(it)}
+                  className="px-2 py-1 rounded-lg text-[11px] border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10 cursor-pointer"
+                  title="Kalendarga qo‘shish (.ics)"
+                >
+                  📅
                 </button>
                 <button
                   type="button"
