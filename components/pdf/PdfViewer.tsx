@@ -94,6 +94,7 @@ export default function PdfViewer({
   const [bionicOn, setBionicOn] = useState(false);
   const [aiLineHeight, setAiLineHeight] = useState<1.5 | 1.8 | 2.1>(1.8);
   const [gridJumpOpen, setGridJumpOpen] = useState(false);
+  const [loupeOn, setLoupeOn] = useState(false);
   const [drawMode, setDrawMode] = useState(false);
   const [drawColor, setDrawColor] = useState("rgba(250, 204, 21, 0.45)");
   const isDrawingRef = useRef(false);
@@ -661,6 +662,20 @@ export default function PdfViewer({
               </button>
             </div>
           )}
+          <button
+            type="button"
+            onClick={() => {
+              setLoupeOn((v) => {
+                const next = !v;
+                setScale(next ? 1.8 : 1.25);
+                return next;
+              });
+            }}
+            className={"px-2 py-1 rounded-lg border text-xs transition cursor-pointer " + (loupeOn ? "border-cyan-500 bg-cyan-500/15 text-cyan-400" : "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-cyan-500/50")}
+            title="Lupa (Zoom 180%)"
+          >
+            🔎
+          </button>
           <button
             type="button"
             onClick={() => setRulerOn((v) => !v)}
