@@ -1,3 +1,4 @@
+import BooksShortcutsModal from '@/components/ui/BooksShortcutsModal';
 import NetworkStatusBanner from '@/components/ui/NetworkStatusBanner';
 import ScrollToTopButton from '@/components/ui/ScrollToTopButton';
 import BookRequestCard from '@/components/ui/BookRequestCard';
@@ -107,6 +108,7 @@ export default async function BooksPage() {
       <BookRequestCard />
       <ScrollToTopButton />
       <NetworkStatusBanner />
+      <BooksShortcutsModal />
       <BooksCloudSync />
       <BooksCommandPalette books={(books || []).map((b: { id: string | number; title: string }) => ({ id: b.id, title: b.title }))} /><BooksCatalog books={books} /></>
       )}
