@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import BookProgressBadge from "@/components/ui/BookProgressBadge";
+import BookRatingStars from "@/components/ui/BookRatingStars";
 
 export interface CatalogBook {
   id: string | number;
@@ -96,7 +97,10 @@ export default function BooksCatalog({ books }: { books: CatalogBook[] }) {
               className="group p-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-cyan-500/50 transition flex flex-col justify-between"
             >
               <div>
-                <div className="text-2xl mb-3">📖</div>
+                <div className="flex items-center justify-between mb-3">
+                  <div className="text-2xl">📖</div>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold">YANGI</span>
+                </div>
                 <h2 className="font-bold text-base group-hover:text-cyan-400 transition">
                   {book.title}
                 </h2>
@@ -110,6 +114,7 @@ export default function BooksCatalog({ books }: { books: CatalogBook[] }) {
                 )}
               </div>
               <div>
+                <BookRatingStars bookId={book.id} />
                 <BookProgressBadge bookId={book.id} />
                 <span className="text-xs font-semibold text-cyan-400 mt-3 inline-block">
                   O‘qish &rarr;
