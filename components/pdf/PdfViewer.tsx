@@ -9,6 +9,7 @@ import PageNoteBox from '@/components/pdf/PageNoteBox';
 import PageStatusBar from '@/components/pdf/PageStatusBar';
 import SearchInBook from '@/components/pdf/SearchInBook';
 import OutlinePanel from '@/components/pdf/OutlinePanel';
+import BookFlagsPanel from '@/components/pdf/BookFlagsPanel';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
@@ -83,6 +84,7 @@ export default function PdfViewer({
   const [dataSaver, setDataSaver] = useState(false);
   const [autoScroll, setAutoScroll] = useState(false);
   const [outlineOpen, setOutlineOpen] = useState(false);
+  const [flagsOpen, setFlagsOpen] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -442,6 +444,14 @@ export default function PdfViewer({
           </button>
           <button
             type="button"
+            onClick={() => setFlagsOpen((v) => !v)}
+            className={"px-2.5 py-1 rounded-lg border text-xs transition cursor-pointer " + (flagsOpen ? "border-amber-500 bg-amber-500/15 text-amber-400" : "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-cyan-500/50")}
+            title="Belgilangan sahifalar"
+          >
+            🏷
+          </button>
+          <button
+            type="button"
             disabled={pageNum <= 1}
             onClick={() => goToPage(pageNum - 1)}
             className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs hover:border-cyan-500/50 disabled:opacity-40 transition cursor-pointer"
@@ -651,6 +661,9 @@ export default function PdfViewer({
       <div className="flex flex-col lg:flex-row">
       {outlineOpen && (
         <OutlinePanel pdfDoc={pdfDoc} onJump={goToPage} onClose={() => setOutlineOpen(false)} />
+      )}
+      {flagsOpen && (
+        <BookFlagsPanel bookId={bookId} onJump={goToPage} onClose={() => setFlagsOpen(false)} />
       )}
       <div className={aiPanelOpen ? "flex-1 min-w-0 grid grid-cols-1 lg:grid-cols-2" : "flex-1 min-w-0 block"}>
       <div
