@@ -56,6 +56,13 @@ export default async function BooksPage() {
         </p>
       </div>
 
+      <div className="mb-6 flex flex-wrap items-center gap-2 text-xs">
+        <span className="text-[var(--text-muted)] mr-1">Tezkor vositalar:</span>
+        <Link href="/farma/dori" className="px-3 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 font-semibold hover:bg-emerald-500/20">💊 Dorilar bazasi</Link>
+        <Link href="/tools" className="px-3 py-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 font-semibold hover:bg-cyan-500/20">🧮 Doza kalkulyatori</Link>
+        <Link href="/farma/ai" className="px-3 py-1.5 rounded-xl border border-violet-500/30 bg-violet-500/10 text-violet-400 font-semibold hover:bg-violet-500/20">🤖 AI Yordamchi</Link>
+        <Link href="/semestr" className="px-3 py-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-400 font-semibold hover:bg-amber-500/20">📚 Semestr mavzulari</Link>
+      </div>
       <ReadingStatsStrip />
       <DailyReadingGoal />
 
