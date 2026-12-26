@@ -225,7 +225,7 @@ export default function PdfViewer({
         setAiLoading(false);
       }
     },
-    [aiLang, pageNum, pdfDoc]
+    [aiLang, bookId, pageNum, pdfDoc]
   );
 
   // Sahifa o‘zgarganda input va oxirgi o‘qilgan joyni yangilash
