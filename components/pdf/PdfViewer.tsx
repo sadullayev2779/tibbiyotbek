@@ -74,6 +74,9 @@ export default function PdfViewer({
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [pageHistory, setPageHistory] = useState<number[]>([]);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [brightness, setBrightness] = useState(100);
+  const [aiRating, setAiRating] = useState<"" | "up" | "down">("");
+  const [shareCopied, setShareCopied] = useState(false);
 
   const stopAloud = useCallback(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -354,7 +357,13 @@ export default function PdfViewer({
   if (error) {
     return (
       <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-6 text-center">
-        <p className="text-sm text-red-400 font-medium">{error}</p>
+        <p className="text-sm text-red-400 font-semibold mb-2">🤖 AI Yordamchi: Kitobni ochishda muammo</p>
+        <p className="text-xs text-[var(--text-muted)] mb-3">{error}</p>
+        <div className="text-left max-w-md mx-auto text-xs bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-xl p-3 space-y-1 text-[var(--text-muted)]">
+          <p>1. Internet ulanishingizni tekshiring va sahifani yangilang.</p>
+          <p>2. Brauzerda xavfsiz havola muddati tugagan bo‘lishi mumkin — qayta urinish yangi havola oladi.</p>
+          <p>3. Muammo davom etsa, fayl hajmi katta bo‘lgani uchun bir oz kuting.</p>
+        </div>
         <button
           type="button"
           onClick={() => window.location.reload()}
@@ -542,6 +551,19 @@ export default function PdfViewer({
           </button>
           <button
             type="button"
+            onClick={() => {
+              const url = `${window.location.origin}/books/${bookId}?page=${pageNum}`;
+              navigator.clipboard?.writeText(url).catch(() => {});
+              setShareCopied(true);
+              setTimeout(() => setShareCopied(false), 1800);
+            }}
+            className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs hover:border-cyan-500/50 transition cursor-pointer"
+            title="Shu sahifa havolasini nusxalash"
+          >
+            {shareCopied ? "✓ Nusxa" : "🔗"}
+          </button>
+          <button
+            type="button"
             onClick={saveBookmark}
             className="px-3 py-1 rounded-lg bg-cyan-600 text-white text-xs font-semibold hover:bg-cyan-500 active:scale-95 transition cursor-pointer"
             title="Xatcho‘pga saqlash (B)"
@@ -587,7 +609,7 @@ export default function PdfViewer({
         <div className="relative shadow-2xl rounded-sm overflow-hidden transition-transform duration-200">
           <canvas
             ref={canvasRef}
-            style={{ filter: PRESET_FILTER[preset] }}
+            style={{ filter: `${PRESET_FILTER[preset] === 'none' ? '' : PRESET_FILTER[preset] + ' '}brightness(${brightness}%)` }}
             className="block max-w-full h-auto transition-[filter] duration-300"
           />
           <div className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden opacity-15">
@@ -681,7 +703,28 @@ export default function PdfViewer({
           >
             {aiLoading && <p className="text-[var(--text-muted)] animate-pulse">AI ishlamoqda…</p>}
             {aiError && <p className="text-red-400">{aiError}</p>}
-            {!aiLoading && !aiError && aiText && <MarkdownView content={aiText} />}
+            {!aiLoading && !aiError && aiText && (
+              <>
+                <MarkdownView content={aiText} />
+                <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-end gap-2 text-xs">
+                  <span className="text-[var(--text-muted)]">Foydali bo‘ldimi?</span>
+                  <button
+                    type="button"
+                    onClick={() => setAiRating("up")}
+                    className={"px-2 py-0.5 rounded border cursor-pointer " + (aiRating === "up" ? "border-emerald-500 bg-emerald-500/15 text-emerald-400" : "border-[var(--border-subtle)]")}
+                  >
+                    👍
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAiRating("down")}
+                    className={"px-2 py-0.5 rounded border cursor-pointer " + (aiRating === "down" ? "border-rose-500 bg-rose-500/15 text-rose-400" : "border-[var(--border-subtle)]")}
+                  >
+                    👎
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </aside>
       )}
@@ -702,6 +745,18 @@ export default function PdfViewer({
           aria-label="Sahifa slayderi"
         />
         <span className="text-[11px] font-mono text-[var(--text-muted)] w-10">{numPages}</span>
+        <div className="hidden md:flex items-center gap-1.5 pl-3 border-l border-[var(--border-subtle)]">
+          <span className="text-[11px]" title="Yorqinlik">☀️</span>
+          <input
+            type="range"
+            min={70}
+            max={130}
+            value={brightness}
+            onChange={(e) => setBrightness(Number(e.target.value))}
+            className="w-20 accent-amber-400 cursor-pointer"
+            aria-label="Yorqinlik"
+          />
+        </div>
       </div>
     </div>
   );
