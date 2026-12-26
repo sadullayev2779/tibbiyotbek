@@ -88,6 +88,7 @@ export default function PdfViewer({
   const [qrOpen, setQrOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [bionicOn, setBionicOn] = useState(false);
+  const [gridJumpOpen, setGridJumpOpen] = useState(false);
   const [sessionGoal, setSessionGoal] = useState(() => {
     if (typeof window === "undefined") return "";
     try {
@@ -463,6 +464,14 @@ export default function PdfViewer({
           </button>
           <button
             type="button"
+            onClick={() => setGridJumpOpen((v) => !v)}
+            className={"px-2.5 py-1 rounded-lg border text-xs transition cursor-pointer " + (gridJumpOpen ? "border-cyan-500 bg-cyan-500/15 text-cyan-400" : "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-cyan-500/50")}
+            title="Tez sahifa tanlash (Grid)"
+          >
+            ▦
+          </button>
+          <button
+            type="button"
             disabled={pageNum <= 1}
             onClick={() => goToPage(pageNum - 1)}
             className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs hover:border-cyan-500/50 disabled:opacity-40 transition cursor-pointer"
@@ -668,6 +677,34 @@ export default function PdfViewer({
       <StudyToolsBar onReadAloud={readAloud} onStopAloud={stopAloud} isSpeaking={isSpeaking} />
       <PageStatusBar key={`status-${bookId}-${pageNum}`} bookId={bookId} pageNum={pageNum} />
       <SearchInBook pdfDoc={pdfDoc} bookId={bookId} onJump={goToPage} />
+
+      {gridJumpOpen && numPages > 0 && (
+        <div className="px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 flex flex-wrap items-center gap-1.5 text-xs max-h-28 overflow-auto">
+          {Array.from({ length: Math.min(25, numPages) }, (_, i) => {
+            const start = Math.max(1, pageNum - 12);
+            const pNum = start + i;
+            if (pNum > numPages) return null;
+            return (
+              <button
+                key={pNum}
+                type="button"
+                onClick={() => {
+                  goToPage(pNum);
+                  setGridJumpOpen(false);
+                }}
+                className={
+                  "px-2.5 py-1 rounded-lg border font-mono cursor-pointer " +
+                  (pNum === pageNum
+                    ? "border-cyan-500 bg-cyan-600 text-white font-bold"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-cyan-500/50")
+                }
+              >
+                {pNum}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {infoOpen && (
         <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 flex flex-wrap items-center justify-between gap-4 text-xs">
