@@ -91,6 +91,38 @@ export default function PdfViewer({
   const [bionicOn, setBionicOn] = useState(false);
   const [aiLineHeight, setAiLineHeight] = useState<1.5 | 1.8 | 2.1>(1.8);
   const [gridJumpOpen, setGridJumpOpen] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
+
+  useEffect(() => {
+    const onOffline = () => setIsOffline(true);
+    const onOnline = () => setIsOffline(false);
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    return () => {
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+    };
+  }, []);
+
+  // Ikki tabni sinxronlash
+  useEffect(() => {
+    const key = `tb_last_page_${bookId}`;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === key && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue) as { page?: number };
+          if (parsed.page && parsed.page >= 1 && parsed.page <= (numPages || 99999)) {
+            setPageNum(parsed.page);
+            setPageInput(String(parsed.page));
+          }
+        } catch {
+          // ignore
+        }
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [bookId, numPages]);
   const [sessionGoal, setSessionGoal] = useState(() => {
     if (typeof window === "undefined") return "";
     try {
@@ -758,6 +790,12 @@ export default function PdfViewer({
           <span><kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] font-mono">+ / −</kbd> Masshtab</span>
           <span><kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] font-mono">F</kbd> To‘liq ekran</span>
           <span><kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] font-mono">B</kbd> Saqlash</span>
+        </div>
+      )}
+
+      {isOffline && (
+        <div className="px-4 py-1.5 text-xs bg-amber-500/20 text-amber-300 text-center font-semibold">
+          ⚠️ Internet aloqasi uzildi. Ulanish tiklangach avtomatik davom etadi.
         </div>
       )}
 
