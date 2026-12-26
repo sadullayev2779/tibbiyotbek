@@ -1,18 +1,11 @@
 import Link from 'next/link';
 import AppShell from '@/components/layout/AppShell';
 import BookmarksList from '@/components/ui/BookmarksList';
-import BookProgressBadge from '@/components/ui/BookProgressBadge';
+import BooksCatalog, { type CatalogBook } from '@/components/ui/BooksCatalog';
 import ReadingReminder from '@/components/ui/ReadingReminder';
 import { createServerSupabase } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
-
-type BookRow = {
-  id: string | number;
-  title: string;
-  author: string | null;
-  description: string | null;
-};
 
 type BookBookmarkRow = {
   book_id: string | number;
@@ -27,7 +20,7 @@ export default async function BooksPage() {
     .eq('is_published', true)
     .order('id', { ascending: false });
 
-  const books = (data ?? []) as BookRow[];
+  const books = (data ?? []) as CatalogBook[];
 
   const { data: authData } = await supabase.auth.getUser();
   let bookBookmarks: { bookId: string; title: string; pageNumber: number }[] = [];
@@ -67,7 +60,7 @@ export default async function BooksPage() {
             {bookBookmarks.map((bm) => (
               <Link
                 key={bm.bookId}
-                href={`/books/${bm.bookId}`}
+                href={`/books/${bm.bookId}?page=${bm.pageNumber}`}
                 className="flex items-center justify-between gap-3 p-4 rounded-2xl border border-cyan-500/30 bg-[var(--bg-card)] hover:border-cyan-400 transition"
               >
                 <div className="min-w-0">
@@ -85,41 +78,14 @@ export default async function BooksPage() {
 
       {books.length === 0 ? (
         <div className="p-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-center text-sm text-[var(--text-muted)]">
-          Hozircha kutubxonaga kitob yuklanmagan. Admin panel yoki Storage orqali qo‘shishingiz mumkin.
+          Hozircha kutubxonaga kitob yuklanmagan. Admin panel orqali qo‘shishingiz mumkin.
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {books.map((book) => (
-            <Link
-              key={String(book.id)}
-              href={`/books/${book.id}`}
-              className="group p-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-cyan-500/50 transition flex flex-col justify-between"
-            >
-              <div>
-                <div className="text-2xl mb-3">📖</div>
-                <h2 className="font-bold text-base group-hover:text-cyan-400 transition">
-                  {book.title}
-                </h2>
-                {book.author && (
-                  <p className="text-xs text-cyan-400 mt-1">{book.author}</p>
-                )}
-                {book.description && (
-                  <p className="text-xs text-[var(--text-muted)] mt-2 line-clamp-3">
-                    {book.description}
-                  </p>
-                )}
-              </div>
-              <BookProgressBadge bookId={book.id} />
-              <span className="text-xs font-semibold text-cyan-400 mt-4 inline-block">
-                O‘qish &rarr;
-              </span>
-            </Link>
-          ))}
-        </div>
+        <BooksCatalog books={books} />
       )}
 
       <BookmarksList />
-          <ReadingReminder />
+      <ReadingReminder />
     </AppShell>
   );
 }
