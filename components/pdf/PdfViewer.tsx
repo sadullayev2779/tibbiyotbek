@@ -42,6 +42,7 @@ export default function PdfViewer({
   const [pageInput, setPageInput] = useState(String(initialPage));
   const [numPages, setNumPages] = useState(0);
   const [scale, setScale] = useState(1.25);
+  const [rotation, setRotation] = useState(0);
   const [preset, setPreset] = useState<ReadPreset>(() => {
     if (typeof window === 'undefined') return 'day';
     const saved = window.localStorage.getItem('tb_pdf_preset') as ReadPreset | null;
@@ -205,7 +206,7 @@ export default function PdfViewer({
         renderTaskRef.current?.cancel();
         const page = await pdfDoc.getPage(pageNum);
         if (!active || !canvasRef.current) return;
-        const viewport = page.getViewport({ scale });
+        const viewport = page.getViewport({ scale, rotation });
         const canvas = canvasRef.current;
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
@@ -222,7 +223,7 @@ export default function PdfViewer({
       active = false;
       renderTaskRef.current?.cancel();
     };
-  }, [pdfDoc, pageNum, scale]);
+  }, [pdfDoc, pageNum, scale, rotation]);
 
   const goToPage = useCallback(
     (p: number) => {
@@ -435,6 +436,14 @@ export default function PdfViewer({
             </button>
           </div>
 
+          <button
+            type="button"
+            onClick={() => setRotation((r) => (r + 90) % 360)}
+            className="px-2 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs hover:border-cyan-500/50 transition cursor-pointer"
+            title="Sahifani 90° burish"
+          >
+            ↻
+          </button>
           <button
             type="button"
             onClick={toggleFullscreen}

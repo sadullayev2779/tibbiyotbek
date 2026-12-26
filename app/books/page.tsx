@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import AppShell from '@/components/layout/AppShell';
 import BookmarksList from '@/components/ui/BookmarksList';
+import BookProgressBadge from '@/components/ui/BookProgressBadge';
 import { createServerSupabase } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -107,6 +108,7 @@ export default async function BooksPage() {
                   </p>
                 )}
               </div>
+              <BookProgressBadge bookId={book.id} />
               <span className="text-xs font-semibold text-cyan-400 mt-4 inline-block">
                 O‘qish &rarr;
               </span>
