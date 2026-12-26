@@ -11,6 +11,7 @@ import SearchInBook from '@/components/pdf/SearchInBook';
 import OutlinePanel from '@/components/pdf/OutlinePanel';
 import BookFlagsPanel from '@/components/pdf/BookFlagsPanel';
 import BookNotesExport from '@/components/pdf/BookNotesExport';
+import PageExtrasBox from '@/components/pdf/PageExtrasBox';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
@@ -1075,6 +1076,7 @@ export default function PdfViewer({
       </div>
       <PageNoteBox key={`${bookId}-${pageNum}`} bookId={bookId} pageNum={pageNum} />
       <BookNotesExport bookId={bookId} bookTitle={title} onJump={goToPage} />
+      <PageExtrasBox key={`extras-${bookId}-${pageNum}`} bookId={bookId} bookTitle={title} pageNum={pageNum} totalPages={numPages} />
 
       {/* Pastki Scrubber slayderi (1 ———●——— N) */}
       <div className="flex items-center gap-3 px-4 py-2.5 border-t border-[var(--border-subtle)] bg-[var(--bg-card)]/90 backdrop-blur-md">
