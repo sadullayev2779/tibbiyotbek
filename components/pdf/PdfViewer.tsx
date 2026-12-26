@@ -87,6 +87,7 @@ export default function PdfViewer({
   const [flagsOpen, setFlagsOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [bionicOn, setBionicOn] = useState(false);
   const [sessionGoal, setSessionGoal] = useState(() => {
     if (typeof window === "undefined") return "";
     try {
@@ -857,6 +858,7 @@ export default function PdfViewer({
               ))}
             </div>
             <div className="flex items-center gap-1">
+              <button type="button" onClick={() => setBionicOn((v) => !v)} className={"px-2 py-0.5 rounded border cursor-pointer " + (bionicOn ? "border-cyan-500 bg-cyan-600 text-white font-semibold" : "border-[var(--border-subtle)]")} title="Tez o‘qish rejimi">Bionic</button>
               <button type="button" onClick={() => changeAiFontSize(-1)} className="px-1.5 py-0.5 rounded border border-[var(--border-subtle)] cursor-pointer">A−</button>
               <span className="w-8 text-center font-mono">{aiFontSize}</span>
               <button type="button" onClick={() => changeAiFontSize(1)} className="px-1.5 py-0.5 rounded border border-[var(--border-subtle)] cursor-pointer">A+</button>
@@ -876,7 +878,7 @@ export default function PdfViewer({
           </div>
           <div
             className={"p-4 overflow-auto leading-relaxed flex-1 " + (aiFont === "serif" ? "font-serif" : aiFont === "mono" ? "font-mono" : "font-sans")}
-            style={{ fontSize: `${aiFontSize}px` }}
+            style={{ fontSize: `${aiFontSize}px`, letterSpacing: bionicOn ? "0.02em" : undefined, fontWeight: bionicOn ? 500 : undefined }}
           >
             {aiLoading && <p className="text-[var(--text-muted)] animate-pulse">AI ishlamoqda…</p>}
             {aiError && <p className="text-red-400">{aiError}</p>}
