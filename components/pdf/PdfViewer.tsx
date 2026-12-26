@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import { createClient } from '@/lib/supabase/client';
 import MarkdownView from '@/components/ui/MarkdownView';
+import StudyToolsBar from '@/components/pdf/StudyToolsBar';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
@@ -67,6 +68,37 @@ export default function PdfViewer({
     return n >= 12 && n <= 22 ? n : 14;
   });
   const [copied, setCopied] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  const stopAloud = useCallback(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+  }, []);
+
+  const readAloud = useCallback(async () => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window) || !pdfDoc) return;
+    stopAloud();
+    try {
+      const page = await pdfDoc.getPage(pageNum);
+      const content = await page.getTextContent();
+      const text = content.items
+        .map((item) => ("str" in item ? item.str : ""))
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!text) return;
+      const utter = new SpeechSynthesisUtterance(text.slice(0, 4000));
+      utter.rate = 1;
+      utter.onend = () => setIsSpeaking(false);
+      utter.onerror = () => setIsSpeaking(false);
+      setIsSpeaking(true);
+      window.speechSynthesis.speak(utter);
+    } catch {
+      setIsSpeaking(false);
+    }
+  }, [pageNum, pdfDoc, stopAloud]);
 
   const changeAiFont = (f: "sans" | "serif" | "mono") => {
     setAiFont(f);
@@ -487,6 +519,8 @@ export default function PdfViewer({
           </button>
         </div>
       </div>
+
+      <StudyToolsBar onReadAloud={readAloud} onStopAloud={stopAloud} isSpeaking={isSpeaking} />
 
       {savedNotice && (
         <div className="px-4 py-1.5 text-xs bg-emerald-500/15 text-emerald-400 text-center font-medium transition-all">
