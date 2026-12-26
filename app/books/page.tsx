@@ -2,6 +2,7 @@ import Link from 'next/link';
 import AppShell from '@/components/layout/AppShell';
 import BookmarksList from '@/components/ui/BookmarksList';
 import BookProgressBadge from '@/components/ui/BookProgressBadge';
+import ReadingReminder from '@/components/ui/ReadingReminder';
 import { createServerSupabase } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -118,6 +119,7 @@ export default async function BooksPage() {
       )}
 
       <BookmarksList />
+          <ReadingReminder />
     </AppShell>
   );
 }
