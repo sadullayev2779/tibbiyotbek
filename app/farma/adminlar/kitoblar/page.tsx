@@ -223,7 +223,7 @@ export default function AdminBooksPage() {
           <div>
             <h2 className="text-base font-bold text-cyan-400">Yangi kitob yuklash</h2>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Faylni quyidagi maydonga tashlang yoki kompyuterdan tanlang (PDF, EPUB, MOBI, FB2, DJVU, DOCX, PPTX va b. • maks. 50 MB).
+              Faylni quyidagi maydonga tashlang yoki kompyuterdan tanlang (PDF, EPUB, MOBI, FB2, DJVU, DOCX, PPTX va b. • maks. 50 MB • 40 MB dan kattasini siqib yuklash tavsiya etiladi).
             </p>
           </div>
 
