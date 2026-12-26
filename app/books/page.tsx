@@ -3,6 +3,7 @@ import AppShell from '@/components/layout/AppShell';
 import BookmarksList from '@/components/ui/BookmarksList';
 import BooksCatalog, { type CatalogBook } from '@/components/ui/BooksCatalog';
 import ReadingReminder from '@/components/ui/ReadingReminder';
+import DailyReadingGoal from '@/components/ui/DailyReadingGoal';
 import { createServerSupabase } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -52,6 +53,8 @@ export default async function BooksPage() {
           Himoyalangan o‘quv qo‘llanmalar va darsliklar. O‘qish faqat platforma ichida amalga oshiriladi.
         </p>
       </div>
+
+      <DailyReadingGoal />
 
       {bookBookmarks.length > 0 && (
         <section className="mb-8">
