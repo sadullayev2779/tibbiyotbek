@@ -5,6 +5,7 @@ import * as pdfjsLib from 'pdfjs-dist';
 import { createClient } from '@/lib/supabase/client';
 import MarkdownView from '@/components/ui/MarkdownView';
 import StudyToolsBar from '@/components/pdf/StudyToolsBar';
+import QuickPharmaDock from '@/components/pdf/QuickPharmaDock';
 import PageNoteBox from '@/components/pdf/PageNoteBox';
 import PageStatusBar from '@/components/pdf/PageStatusBar';
 import SearchInBook from '@/components/pdf/SearchInBook';
@@ -780,6 +781,7 @@ export default function PdfViewer({
         </div>
       </div>
 
+      <QuickPharmaDock />
       <StudyToolsBar onReadAloud={readAloud} onStopAloud={stopAloud} isSpeaking={isSpeaking} />
       <PageStatusBar key={`status-${bookId}-${pageNum}`} bookId={bookId} pageNum={pageNum} />
       <SearchInBook pdfDoc={pdfDoc} bookId={bookId} onJump={goToPage} />

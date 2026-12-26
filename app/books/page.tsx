@@ -1,3 +1,4 @@
+import BooksCommandPalette from '@/components/ui/BooksCommandPalette';
 import Link from 'next/link';
 import AppShell from '@/components/layout/AppShell';
 import BookmarksList from '@/components/ui/BookmarksList';
@@ -95,7 +96,7 @@ export default async function BooksPage() {
           Hozircha kutubxonaga kitob yuklanmagan. Admin panel orqali qo‘shishingiz mumkin.
         </div>
       ) : (
-        <BooksCatalog books={books} />
+        <><BooksCommandPalette books={(books || []).map((b: { id: string | number; title: string }) => ({ id: b.id, title: b.title }))} /><BooksCatalog books={books} /></>
       )}
 
       <BookmarksList />
