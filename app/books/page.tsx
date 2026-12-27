@@ -1,3 +1,4 @@
+import BooksCountPill from '@/components/ui/BooksCountPill';
 import BooksShortcutsModal from '@/components/ui/BooksShortcutsModal';
 import NetworkStatusBanner from '@/components/ui/NetworkStatusBanner';
 import ScrollToTopButton from '@/components/ui/ScrollToTopButton';
@@ -103,7 +104,8 @@ export default async function BooksPage() {
           Hozircha kutubxonaga kitob yuklanmagan. Admin panel orqali qo‘shishingiz mumkin.
         </div>
       ) : (
-        <><ReadingStreakBadge />
+        <><BooksCountPill count={(books || []).length} />
+      <ReadingStreakBadge />
       <PharmaTipBanner />
       <BookRequestCard />
       <ScrollToTopButton />
