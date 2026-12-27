@@ -3,6 +3,7 @@ import FocusAmbience from '@/components/pdf/FocusAmbience';
 import SessionTimerBadge from '@/components/pdf/SessionTimerBadge';
 import PrintPageButton from '@/components/pdf/PrintPageButton';
 import ShareBookButton from '@/components/pdf/ShareBookButton';
+import EyeComfortTip from '@/components/pdf/EyeComfortTip';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
@@ -790,6 +791,7 @@ export default function PdfViewer({
       <SessionTimerBadge />
       <PrintPageButton />
       <ShareBookButton />
+      <EyeComfortTip />
       <StudyToolsBar onReadAloud={readAloud} onStopAloud={stopAloud} isSpeaking={isSpeaking} />
       <PageStatusBar key={`status-${bookId}-${pageNum}`} bookId={bookId} pageNum={pageNum} />
       <SearchInBook pdfDoc={pdfDoc} bookId={bookId} onJump={goToPage} />
