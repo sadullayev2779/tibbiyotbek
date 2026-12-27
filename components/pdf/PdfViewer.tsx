@@ -1,6 +1,7 @@
 'use client';
 import FocusAmbience from '@/components/pdf/FocusAmbience';
 import SessionTimerBadge from '@/components/pdf/SessionTimerBadge';
+import PrintPageButton from '@/components/pdf/PrintPageButton';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
@@ -786,6 +787,7 @@ export default function PdfViewer({
       <QuickPharmaDock />
       <FocusAmbience />
       <SessionTimerBadge />
+      <PrintPageButton />
       <StudyToolsBar onReadAloud={readAloud} onStopAloud={stopAloud} isSpeaking={isSpeaking} />
       <PageStatusBar key={`status-${bookId}-${pageNum}`} bookId={bookId} pageNum={pageNum} />
       <SearchInBook pdfDoc={pdfDoc} bookId={bookId} onJump={goToPage} />
