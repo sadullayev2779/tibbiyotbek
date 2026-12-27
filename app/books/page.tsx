@@ -1,3 +1,4 @@
+import MedicalQuoteCard from '@/components/ui/MedicalQuoteCard';
 import BooksQuickGuide from '@/components/ui/BooksQuickGuide';
 import BooksCountPill from '@/components/ui/BooksCountPill';
 import BooksShortcutsModal from '@/components/ui/BooksShortcutsModal';
@@ -113,6 +114,7 @@ export default async function BooksPage() {
       <NetworkStatusBanner />
       <BooksShortcutsModal />
       <BooksQuickGuide />
+      <MedicalQuoteCard />
       <BooksCloudSync />
       <BooksCommandPalette books={(books || []).map((b: { id: string | number; title: string }) => ({ id: b.id, title: b.title }))} /><BooksCatalog books={books} /></>
       )}
